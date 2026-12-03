@@ -51,6 +51,13 @@
   RewriteEngine On
   RewriteBase /
 
+  # One hop to the final address: http:// (either host) and the bare domain all
+  # go straight to https://www in a single 301, instead of http -> https -> www
+  # (SEOptimer/PageSpeed: "Avoid multiple page redirects").
+  RewriteCond %{HTTPS} off
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+  RewriteRule ^ https://www.blackstonechauffeur.co.nz%{REQUEST_URI} [L,R=301]
+
   # Canonical host: blackstonechauffeur.co.nz -> www.blackstonechauffeur.co.nz
   # (one permanent 301, so Google treats www as the only version of the site).
   RewriteCond %{HTTP_HOST} ^blackstonechauffeur\.co\.nz$ [NC]

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { loadStripe } from '@stripe/stripe-js'
 import { Elements } from '@stripe/react-stripe-js'
@@ -134,6 +134,18 @@ function BookingContent({ mapsLoaded }) {
   const [draft] = useState(loadBookingDraft)
 
   const [step, setStep] = useState(draft?.step ?? 1)
+
+  // Moving between Journey -> Vehicle -> Payment swaps the content on the same
+  // page, so the browser would stay scrolled at the bottom. Jump back to the
+  // top on every step change (not on first load, where ScrollToTop handles it).
+  const stepMounted = useRef(false)
+  useEffect(() => {
+    if (!stepMounted.current) {
+      stepMounted.current = true
+      return
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' })
+  }, [step])
   const [vehicleList, setVehicleList] = useState([])
   const [tripType, setTripType] = useState(draft?.tripType ?? 'one_way')
   // Replaces the old Service Type dropdown — a plain checkbox toggling

@@ -177,6 +177,8 @@ export default function Home() {
                     <img loading="lazy" decoding="async"
                       src={c.image}
                       alt={c.label}
+                      width="800"
+                      height="500"
                       className="h-full w-full object-contain transition-transform duration-500 group-hover:scale-105"
                     />
                   </div>
@@ -253,6 +255,8 @@ export default function Home() {
                   <img loading="lazy" decoding="async"
                     src={s.image}
                     alt={s.title}
+                    width="800"
+                    height="600"
                     className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
                   {/* Gradient sits as a short strip at rest (just enough for

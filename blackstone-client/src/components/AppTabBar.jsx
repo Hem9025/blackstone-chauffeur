@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from 'react-router-dom'
-import { Home, CalendarPlus, User, Briefcase, LayoutDashboard, ClipboardList, Menu, PlusCircle } from 'lucide-react'
+import { Home, CalendarPlus, User, Briefcase, LayoutDashboard, ClipboardList, Menu, PlusCircle, Newspaper } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 
 // Bottom tab bar — the phone-app navigation. Tabs depend on who is logged in.
@@ -13,10 +13,12 @@ const TABS = {
   customer: [
     { to: '/dashboard', label: 'Home', icon: Home },
     { to: '/booking', label: 'Book', icon: CalendarPlus },
+    { to: '/blog', label: 'Blog', icon: Newspaper },
     { to: '/profile', label: 'Account', icon: User },
   ],
   driver: [
     { to: '/driver', label: 'Jobs', icon: Briefcase },
+    { to: '/blog', label: 'Blog', icon: Newspaper },
     { to: '/profile', label: 'Account', icon: User },
   ],
   provider: [
@@ -24,9 +26,9 @@ const TABS = {
     { to: '/profile', label: 'Account', icon: User },
   ],
   admin: [
+    { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
     { to: '/admin', label: 'Bookings', icon: ClipboardList, end: true, notQuery: 'view=new' },
     { to: '/admin?view=new', label: 'New', icon: PlusCircle, query: 'view=new' },
-    { to: '/admin/dashboard', label: 'Overview', icon: LayoutDashboard },
     { to: '/admin/more', label: 'More', icon: Menu },
   ],
 }

@@ -11,7 +11,7 @@ export default function TestimonialCard({ name, role, quote, avatar }) {
       <p className="mt-4 flex-1 text-sm text-brand-black/70">&ldquo;{quote}&rdquo;</p>
       <div className="mt-6 flex items-center gap-3">
         {avatar ? (
-          <img src={avatar} alt={name} className="h-10 w-10 rounded-full object-cover" />
+          <img src={avatar} alt={name} width="40" height="40" className="h-10 w-10 rounded-full object-cover" />
         ) : (
           // No photo for this reviewer — show their initial instead of a stock image.
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-gold/15 text-sm font-medium text-brand-gold">

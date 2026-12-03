@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Phone, Navigation, ChevronDown } from 'lucide-react'
+import { Phone, Navigation, ChevronDown, Map as MapIcon } from 'lucide-react'
+import DriverRouteMap from '../components/DriverRouteMap'
 import StatusBadge from '../components/StatusBadge'
 import { bookings as bookingsApi } from '../utils/api'
 import { formatDate, formatCurrency } from '../utils/helpers'
@@ -33,6 +34,7 @@ export default function AppDriverJobs() {
   const [updatingId, setUpdatingId] = useState(null)
   const [tab, setTab] = useState('today')
   const [openId, setOpenId] = useState(null)
+  const [mapId, setMapId] = useState(null)
 
   function load() {
     bookingsApi
@@ -148,6 +150,21 @@ export default function AppDriverJobs() {
                   >
                     <Navigation size={16} /> Directions
                   </a>
+                </div>
+              )}
+
+              {ride.pickup && ride.dropoff && !FINISHED.includes(ride.booking_status) && (
+                <button
+                  type="button"
+                  onClick={() => setMapId(mapId === ride.id ? null : ride.id)}
+                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-black/10 py-3 text-sm font-medium active:bg-black/5"
+                >
+                  <MapIcon size={16} /> {mapId === ride.id ? 'Hide route map' : 'Show route map'}
+                </button>
+              )}
+              {mapId === ride.id && (
+                <div className="mt-3">
+                  <DriverRouteMap pickup={ride.pickup} dropoff={ride.dropoff} />
                 </div>
               )}
 

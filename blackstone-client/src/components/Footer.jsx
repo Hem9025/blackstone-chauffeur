@@ -117,7 +117,7 @@ export default function Footer() {
       <div className="relative mx-auto max-w-7xl px-4 py-14 md:px-8">
         <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 md:grid-cols-4">
           <div>
-            <img src="/images/brand/logo.png" alt="BlackStone Chauffeur" className="h-20 w-auto" />
+            <img src="/images/brand/logo.png" alt="BlackStone Chauffeur" width="256" height="256" className="h-20 w-auto" />
             <p className="mt-3 text-sm">Premium chauffeur service, driven by excellence.</p>
             <div className="mt-5 flex gap-3">
               {social.map((s) => (

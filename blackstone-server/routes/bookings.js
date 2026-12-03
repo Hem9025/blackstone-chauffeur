@@ -1721,7 +1721,7 @@ router.patch('/:id/status', authCheck, requireRole('driver'), async (req, res) =
       [status, req.params.id, req.user.id],
     )
     const { rows } = await query(
-      `SELECT b.*, u.name AS customer_name, u.email AS customer_email
+      `SELECT b.*, u.name AS customer_name, u.email AS customer_email, u.role AS customer_role
        FROM bookings b
        JOIN users u ON u.id = b.customer_id
        WHERE b.id = ? AND b.driver_id = ?`,
@@ -1730,6 +1730,19 @@ router.patch('/:id/status', authCheck, requireRole('driver'), async (req, res) =
     if (!rows.length) return res.status(404).json({ message: 'Booking not found' })
 
     const booking = rows[0]
+    const statusNotice = {
+      en_route: 'Your driver is on the way',
+      arrived: 'Your driver has arrived',
+      completed: 'Your ride is complete',
+    }[status]
+    if (statusNotice && booking.customer_id) {
+      notify(booking.customer_id, {
+        type: 'ride_status',
+        title: statusNotice,
+        message: [booking.pickup, booking.dropoff].filter(Boolean).join(' → '),
+        link: booking.customer_role === 'provider' ? '/provider' : '/dashboard',
+      })
+    }
     if (status === 'completed' && booking.customer_email) {
       sendMail({
         to: booking.customer_email,

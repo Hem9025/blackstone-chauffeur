@@ -37,7 +37,7 @@ html.app-mode .app-tabbar {
 }
 html.app-mode main {
   /* room for the fixed bottom tab bar (~56px) + home indicator */
-  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  padding-bottom: calc(88px + env(safe-area-inset-bottom));
 }
 
 /* Lighter, cleaner, softer: rounded white cards, no heavy dark blocks */
@@ -71,3 +71,43 @@ html.app-mode main table { font-size: 13px; }
 html.app-mode main h1.font-heading { font-size: 1.5rem; }
 html.app-mode main > div > section,
 html.app-mode main section { padding-top: 1rem; padding-bottom: 1rem; }
+
+/* Tables become one card per row (labels filled in by utils/appTables.js) so
+   nothing needs sideways scrolling on a phone. */
+html.app-mode main .overflow-x-auto { overflow-x: visible; }
+html.app-mode table.app-table,
+html.app-mode table.app-table tbody,
+html.app-mode table.app-table tr,
+html.app-mode table.app-table td { display: block; width: 100%; }
+html.app-mode table.app-table thead {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
+}
+html.app-mode table.app-table tbody tr {
+  background: #fff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  border-radius: 14px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+}
+html.app-mode table.app-table td {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 6px 0;
+  border: 0;
+  text-align: right;
+  word-break: break-word;
+}
+html.app-mode table.app-table td[data-label]::before {
+  content: attr(data-label);
+  flex: 0 0 38%;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(0, 0, 0, 0.45);
+}
+html.app-mode table.app-table td:empty { display: none; }
+html.app-mode table.app-table td > * { max-width: 62%; }
+html.app-mode table.app-table td:not([data-label]) { justify-content: center; text-align: center; }
+html.app-mode table.app-table td:not([data-label]) > * { max-width: 100%; }

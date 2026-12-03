@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { startNativePush } from '../utils/nativePush'
+import { useAndroidBack } from '../utils/androidBack'
 import { ChevronLeft } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
 import NotificationBell from './NotificationBell'
@@ -27,21 +28,25 @@ const TITLES = {
   '/admin/settings': 'Second admins',
   '/admin/more': 'More',
   '/admin/paste': 'Paste bookings',
+  '/blog': 'Blog',
   '/contact': 'Contact us',
   '/privacy': 'Privacy',
   '/terms': 'Terms',
 }
 
-const ROOTS = ['/', '/dashboard', '/driver', '/provider', '/admin', '/admin/dashboard', '/admin/more', '/profile', '/booking', '/login']
+const ROOTS = ['/', '/dashboard', '/driver', '/provider', '/admin', '/admin/dashboard', '/admin/more', '/profile', '/booking', '/login', '/blog']
 
 export default function AppHeader() {
   const { pathname } = useLocation()
   const navigate = useNavigate()
   const { user } = useAuth()
+  useAndroidBack(ROOTS)
   useEffect(() => {
     if (user) startNativePush(navigate)
   }, [user, navigate])
-  const title = TITLES[pathname] || (pathname.startsWith('/admin/') ? 'Admin' : 'BlackStone')
+  const title =
+    TITLES[pathname] ||
+    (pathname.startsWith('/blog/') ? 'Blog' : pathname.startsWith('/admin/') ? 'Admin' : 'BlackStone')
   const showBack = !ROOTS.includes(pathname)
 
   return (

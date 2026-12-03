@@ -27,6 +27,8 @@ export default function FleetCard({ vehicle }) {
         <img loading="lazy" decoding="async"
           src={vehicle.heroImage}
           alt={vehicle.title}
+          width="800"
+          height="500"
           onLoad={(e) => setIsPortrait(e.currentTarget.naturalHeight > e.currentTarget.naturalWidth)}
           className={`h-full w-full transition-transform duration-500 ${
             isPortrait ? 'object-contain' : 'object-cover group-hover:scale-105'

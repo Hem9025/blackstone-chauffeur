@@ -46,7 +46,10 @@ function getMessaging() {
 // Same rule as web push: the text is generic (lock screens are visible to
 // anyone nearby), details are in the app. Never throws.
 export async function sendNativePush(userIds, { title, url = '/' }) {
-  if (!nativePushConfigured) return
+  if (!nativePushConfigured) {
+    console.log('[native push] skipped: FIREBASE_SERVICE_ACCOUNT_JSON / _PATH is not set on this server')
+    return
+  }
   const ids = [...new Set((Array.isArray(userIds) ? userIds : [userIds]).filter(Boolean))]
   if (!ids.length) return
   try {
@@ -56,6 +59,7 @@ export async function sendNativePush(userIds, { title, url = '/' }) {
       `SELECT id, token FROM device_tokens WHERE user_id IN (${ids.map(() => '?').join(',')})`,
       ids,
     )
+    if (!rows.length) console.log(`[native push] no registered phone for user(s) ${ids.join(', ')}`)
     await Promise.all(
       rows.map(async (d) => {
         try {
@@ -64,6 +68,7 @@ export async function sendNativePush(userIds, { title, url = '/' }) {
             notification: { title, body: 'Open the app to see the details.' },
             data: { url: String(url) },
           })
+          console.log(`[native push] sent to device ${d.id}: ${title}`)
         } catch (err) {
           // Token no longer valid (app removed / reinstalled) — clean it up.
           if (/registration-token-not-registered|invalid-registration-token|invalid-argument/.test(err.code || err.message || '')) {

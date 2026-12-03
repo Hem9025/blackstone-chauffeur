@@ -80,7 +80,7 @@ export default function Navbar() {
           {/* Smaller on phones — h-16 for everything under md was oversized
               on narrow screens (confirmed on an actual device screenshot).
               Desktop (md/lg) sizing is unchanged. */}
-          <img src="/images/brand/logo.png" alt="BlackStone Chauffeur" className="h-12 w-auto md:h-16 lg:h-20" />
+          <img src="/images/brand/logo.png" alt="BlackStone Chauffeur" width="256" height="256" className="h-12 w-auto md:h-16 lg:h-20" />
         </Link>
 
         <nav className="hidden items-center gap-5 lg:flex">
