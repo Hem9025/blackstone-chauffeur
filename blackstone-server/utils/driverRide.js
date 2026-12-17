@@ -20,11 +20,16 @@ const DRIVER_RIDE_JOINS = `
   LEFT JOIN vehicles v ON v.id = b.vehicle_id
   LEFT JOIN users c ON c.id = b.customer_id`
 
-export async function loadDriverRides(driverId) {
+export async function loadDriverRides(driverId, filters = {}) {
+  const where = ['b.driver_id = ?']
+  const params = [driverId]
+  if (filters.status) { where.push('b.booking_status = ?'); params.push(filters.status) }
+  if (filters.date_from) { where.push('b.date >= ?'); params.push(filters.date_from) }
+  if (filters.date_to) { where.push('b.date <= ?'); params.push(filters.date_to) }
   const { rows } = await query(
     `SELECT ${DRIVER_RIDE_COLUMNS} ${DRIVER_RIDE_JOINS}
-     WHERE b.driver_id = ? ORDER BY b.date, b.time`,
-    [driverId],
+     WHERE ${where.join(' AND ')} ORDER BY b.date, b.time`,
+    params,
   )
   return rows
 }

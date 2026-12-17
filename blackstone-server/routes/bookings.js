@@ -1867,20 +1867,9 @@ router.get('/driver', authCheck, requireRole('driver'), async (req, res) => {
 // history as PDF / CSV. Built from loadDriverRides (the same explicit column
 // list as GET /driver), so the customer's price never appears — the money
 // column is the driver's own pay (driver_price) only.
-// Optional ?status= & ?date_from= & ?date_to= on the driver's own downloads.
-function filterDriverRows(rows, q) {
-  const day = (d) => (d ? new Date(d).toISOString().slice(0, 10) : '')
-  return rows.filter((r) => {
-    if (q.status && r.booking_status !== q.status) return false
-    if (q.date_from && (!r.date || day(r.date) < q.date_from)) return false
-    if (q.date_to && (!r.date || day(r.date) > q.date_to)) return false
-    return true
-  })
-}
-
 router.get('/driver/report', authCheck, requireRole('driver'), async (req, res) => {
   try {
-    const rows = filterDriverRows(await loadDriverRides(req.user.id), req.query)
+    const rows = await loadDriverRides(req.user.id, req.query)
     streamBookingsReport(res, rows, 'My Rides', { priceKey: 'driver_price', priceLabel: 'Your pay', includePayment: false })
   } catch (err) {
     console.error(err)
@@ -1890,7 +1879,7 @@ router.get('/driver/report', authCheck, requireRole('driver'), async (req, res) 
 
 router.get('/driver/report-csv', authCheck, requireRole('driver'), async (req, res) => {
   try {
-    const rows = filterDriverRows(await loadDriverRides(req.user.id), req.query)
+    const rows = await loadDriverRides(req.user.id, req.query)
     streamBookingsCsv(res, rows, 'My Rides', { priceKey: 'driver_price', priceLabel: 'Your pay', includePayment: false })
   } catch (err) {
     console.error(err)
