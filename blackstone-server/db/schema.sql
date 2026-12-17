@@ -179,6 +179,12 @@ CREATE TABLE IF NOT EXISTS bookings (
   -- invoices/reports still show the real amount charged.
   coupon_id INT,
   discount_amount DECIMAL(10, 2) NOT NULL DEFAULT 0,
+  -- Where the booking came from: online_web / online_app (customer or guest
+  -- through the website or phone app), admin (staff-made) or provider (made
+  -- in the provider portal). received_via is how an admin got the booking:
+  -- whatsapp / email / sms / manual / phone.
+  booking_source VARCHAR(20),
+  received_via VARCHAR(20),
   created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   CONSTRAINT fk_bookings_customer FOREIGN KEY (customer_id) REFERENCES users(id),
   CONSTRAINT fk_bookings_vehicle FOREIGN KEY (vehicle_id) REFERENCES vehicles(id),

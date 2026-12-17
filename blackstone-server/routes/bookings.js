@@ -57,6 +57,20 @@ const SORT_OPTIONS = {
   price_asc: 'b.total_price ASC',
 }
 
+// Where a booking came from. Online (website or phone app) vs staff-made.
+// The client tells us it's the app with an X-Client: app header.
+function onlineSource(req) {
+  return String(req.headers['x-client'] || '').toLowerCase() === 'app' ? 'online_app' : 'online_web'
+}
+const RECEIVED_VIA = ['whatsapp', 'email', 'sms', 'manual', 'phone']
+async function tagBookingSource(id, source, receivedVia = null) {
+  try {
+    await query('UPDATE bookings SET booking_source = ?, received_via = ? WHERE id = ?', [source, receivedVia, id])
+  } catch (err) {
+    console.error('Failed to tag booking source', err)
+  }
+}
+
 function buildBookingFilters(query) {
   const clauses = []
   const params = []
@@ -81,6 +95,12 @@ function buildBookingFilters(query) {
   // booking list (not just aggregate counts) — driver_id matches the ride
   // they fulfil, provider_id matches bookings.customer_id (the account that
   // placed the booking), same distinction used everywhere else in this file.
+  // ?source=online -> website/app bookings; ?source=admin -> admin/provider-made
+  if (query.source === 'online') {
+    clauses.push("b.booking_source IN ('online_web', 'online_app')")
+  } else if (query.source === 'admin') {
+    clauses.push("b.booking_source IN ('admin', 'provider')")
+  }
   if (query.driver_id) {
     clauses.push('b.driver_id = ?')
     params.push(query.driver_id)
@@ -283,6 +303,7 @@ router.post('/', authCheck, requireRole('customer'), async (req, res) => {
         .catch((err) => console.error('Failed to issue referral reward', err))
     }
 
+    await tagBookingSource(inserted.insertId, onlineSource(req))
     const { rows } = await query('SELECT * FROM bookings WHERE id = ?', [inserted.insertId])
 
     res.status(201).json({ booking: rows[0], client_secret: paymentIntent.client_secret, total_price })
@@ -517,6 +538,7 @@ router.post('/guest', async (req, res) => {
       }).catch((err) => console.error('Failed to send guest-booking-welcome email', err))
     }
 
+    await tagBookingSource(inserted.insertId, onlineSource(req))
     const { rows } = await query('SELECT * FROM bookings WHERE id = ?', [inserted.insertId])
 
     // Only for a brand-new account — quietly signs them in the same way
@@ -574,7 +596,7 @@ router.post('/provider', authCheck, requirePermission('can_manage_bookings', { a
     // a 'provider' user hits this same route for their own bookings, and
     // must never be able to attribute a booking to a different provider
     // account or set another driver's pay.
-    provider_id, driver_id, driver_price: requestedDriverPrice,
+    provider_id, driver_id, driver_price: requestedDriverPrice, provider_price: requestedProviderPrice, received_via,
   } = req.body || {}
   const isStaff = req.user.role === 'admin' || req.user.role === 'second_admin'
 
@@ -586,6 +608,18 @@ router.post('/provider', authCheck, requirePermission('can_manage_bookings', { a
   // nullable to match (see db/migrations.js NULLABLE_COLUMNS).
   if (!passenger_name) {
     return res.status(400).json({ message: 'Passenger name is required' })
+  }
+  // Admin/second-admin bookings: name, phone, email, pickup and drop-off are
+  // required (drop-off not for hourly). Everything else is optional.
+  if (isStaff) {
+    const missing = []
+    if (!String(passenger_phone || '').trim()) missing.push('phone')
+    if (!String(passenger_email || '').trim()) missing.push('email')
+    if (!String(pickup || '').trim()) missing.push('pickup')
+    if (trip_type !== 'hourly' && !String(dropoff || '').trim()) missing.push('drop-off')
+    if (missing.length) {
+      return res.status(400).json({ message: `Please fill in: ${missing.join(', ')}` })
+    }
   }
 
   // Provider/admin bookings are manually priced — the vehicle picker here is
@@ -699,6 +733,17 @@ router.post('/provider', authCheck, requirePermission('can_manage_bookings', { a
       }
     }
 
+    // Optional provider charge — only honoured for staff, and only when a
+    // provider is attributed.
+    let resolvedProviderPrice = null
+    if (isStaff && provider_id && requestedProviderPrice !== '' && requestedProviderPrice != null) {
+      const price = Number(requestedProviderPrice)
+      if (!Number.isFinite(price) || price < 0) {
+        return res.status(400).json({ message: 'Provider price must be a valid non-negative number' })
+      }
+      resolvedProviderPrice = Math.round(price * 100) / 100
+    }
+
     // No longer clamped to the selected vehicle's capacity, since the
     // vehicle is reference-only here — just a sane upper bound so a stray
     // client value can't produce a nonsensical booking row.
@@ -716,15 +761,16 @@ router.post('/provider', authCheck, requirePermission('can_manage_bookings', { a
 
     const inserted = await query(
       `INSERT INTO bookings
-        (customer_id, vehicle_id, driver_id, driver_price, pickup, dropoff, date, time, passenger_name, passenger_phone, passenger_email,
+        (customer_id, vehicle_id, driver_id, driver_price, provider_price, pickup, dropoff, date, time, passenger_name, passenger_phone, passenger_email,
          trip_type, service_type, hours, flight_number, stops, stop_addresses, child_seats, passengers, suitcases, notes, reference,
          extras, total_price, distance_km, duration_min, payment_status, booking_status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'pending')`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'pending')`,
       [
         resolvedCustomerId,
         resolvedVehicleId,
         resolvedDriverId,
         resolvedDriverPrice,
+        resolvedProviderPrice,
         resolvedPickup,
         resolvedDropoff,
         resolvedDate,
@@ -749,6 +795,7 @@ router.post('/provider', authCheck, requirePermission('can_manage_bookings', { a
         resolvedDurationMin || null,
       ],
     )
+    await tagBookingSource(inserted.insertId, req.user.role === 'provider' ? 'provider' : 'admin', RECEIVED_VIA.includes(String(received_via || '').toLowerCase()) ? String(received_via).toLowerCase() : null)
     const { rows } = await query('SELECT * FROM bookings WHERE id = ?', [inserted.insertId])
 
     // Provider bookings skip Stripe entirely (invoiced outside the system),
@@ -1786,7 +1833,7 @@ router.get('/driver', authCheck, requireRole('driver'), async (req, res) => {
 router.get('/driver/report', authCheck, requireRole('driver'), async (req, res) => {
   try {
     const rows = await loadDriverRides(req.user.id)
-    streamBookingsReport(res, rows, 'My Rides', { priceKey: 'driver_price', priceLabel: 'Your pay' })
+    streamBookingsReport(res, rows, 'My Rides', { priceKey: 'driver_price', priceLabel: 'Your pay', includePayment: false })
   } catch (err) {
     console.error(err)
     res.status(500).json({ message: 'Failed to generate report' })

@@ -1,3 +1,7 @@
+import { safeFilename } from './downloadName.js'
+
+const SOURCE_LABELS = { online_web: 'Online (web)', online_app: 'Online (app)', admin: 'Admin', provider: 'Provider' }
+
 const COLUMNS = [
   { key: 'date', label: 'Date' },
   { key: 'time', label: 'Time' },
@@ -5,6 +9,7 @@ const COLUMNS = [
   { key: 'pickup', label: 'Pickup' },
   { key: 'dropoff', label: 'Dropoff' },
   { key: 'vehicle_name', label: 'Vehicle' },
+  { key: 'booking_source', label: 'Source' },
   { key: 'booking_status', label: 'Status' },
   { key: 'payment_status', label: 'Payment' },
   { key: 'total_price', label: 'Total' },
@@ -31,7 +36,7 @@ export function streamBookingsCsv(res, bookings, title, { priceKey = 'total_pric
     c.key === 'total_price' ? { ...c, label: priceLabel } : c,
   )
   res.setHeader('Content-Type', 'text/csv; charset=utf-8')
-  res.setHeader('Content-Disposition', `attachment; filename="${title.toLowerCase().replace(/\s+/g, '-')}.csv"`)
+  res.setHeader('Content-Disposition', `attachment; filename="${safeFilename(title, 'csv')}"`)
 
   const lines = [columns.map((c) => csvCell(c.label)).join(',')]
 
@@ -43,6 +48,7 @@ export function streamBookingsCsv(res, bookings, title, { priceKey = 'total_pric
       pickup: b.pickup || '',
       dropoff: b.dropoff || '',
       vehicle_name: b.vehicle_name || '',
+      booking_source: SOURCE_LABELS[b.booking_source] || '',
       booking_status: b.booking_status || '',
       payment_status: b.payment_status || '',
       total_price: Number(b[priceKey] || 0).toFixed(2),

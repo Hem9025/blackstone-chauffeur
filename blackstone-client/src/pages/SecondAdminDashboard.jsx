@@ -52,6 +52,9 @@ export default function SecondAdminDashboard() {
   const [dateFrom, setDateFrom] = useState(searchParams.get('date_from') || '')
   const [dateTo, setDateTo] = useState(searchParams.get('date_to') || '')
   const [sort, setSort] = useState('date_desc')
+  // Online = customers booking via the website/app; Admin = entered by staff
+  // (or a provider) from the admin form.
+  const [source, setSource] = useState('online')
 
   function buildQuery() {
     const params = new URLSearchParams()
@@ -60,6 +63,7 @@ export default function SecondAdminDashboard() {
     if (dateFrom) params.set('date_from', dateFrom)
     if (dateTo) params.set('date_to', dateTo)
     if (sort) params.set('sort', sort)
+    if (source) params.set('source', source)
     const qs = params.toString()
     return qs ? `?${qs}` : ''
   }
@@ -73,7 +77,7 @@ export default function SecondAdminDashboard() {
       .finally(() => setLoading(false))
   }
 
-  useEffect(load, [status, paymentStatus, dateFrom, dateTo, sort])
+  useEffect(load, [status, paymentStatus, dateFrom, dateTo, sort, source])
 
   useEffect(() => {
     bookingsApi.drivers().then(setDrivers).catch(() => setDrivers([]))
@@ -263,7 +267,22 @@ export default function SecondAdminDashboard() {
 
         {view !== 'new' && (
         <>
-        <div className="mt-6 flex flex-wrap gap-3">
+        <div className="mt-6 flex border border-brand-black/15 text-sm">
+          {[
+            { id: 'online', label: 'Online bookings' },
+            { id: 'admin', label: 'Admin bookings' },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setSource(t.id)}
+              className={`flex-1 px-4 py-3 ${source === t.id ? 'bg-brand-black text-white' : 'text-brand-black/60'}`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <div className="mt-4 flex flex-wrap gap-3">
           <select value={status} onChange={(e) => setStatus(e.target.value)} className="border border-brand-black/15 px-3 py-2 text-sm">
             <option value="">All statuses</option>
             {STATUS_OPTIONS.map((s) => (
@@ -298,6 +317,7 @@ export default function SecondAdminDashboard() {
                 <tr className="border-b border-brand-black/10 text-left text-brand-black/50">
                   <th className="py-2 pr-4">Date</th>
                   <th className="py-2 pr-4">Customer</th>
+                  <th className="py-2 pr-4">Source</th>
                   <th className="py-2 pr-4">Status</th>
                   <th className="py-2 pr-4">Payment</th>
                   <th className="py-2 pr-4">Total</th>
@@ -313,6 +333,10 @@ export default function SecondAdminDashboard() {
                   >
                     <td className="py-3 pr-4">{formatDate(b.date)}</td>
                     <td className="py-3 pr-4">{b.passenger_name || b.customer_name || '—'}</td>
+                    <td className="py-3 pr-4 text-xs text-brand-black/60">
+                      {{ online_web: 'Website', online_app: 'App', admin: 'Admin', provider: 'Provider' }[b.booking_source] || '—'}
+                      {b.received_via ? ` · ${b.received_via}` : ''}
+                    </td>
                     <td className="py-3 pr-4"><StatusBadge status={b.booking_status} /></td>
                     <td className="py-3 pr-4 capitalize">{b.payment_status}</td>
                     <td className="py-3 pr-4">{formatCurrency(b.total_price)}</td>

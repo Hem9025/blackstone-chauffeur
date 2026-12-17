@@ -3,7 +3,7 @@ import { useJsApiLoader } from '@react-google-maps/api'
 import { Download, Wand2, AlertTriangle, Plus, X, Info } from 'lucide-react'
 import Button from './Button'
 import PlacesAutocompleteInput from './PlacesAutocompleteInput'
-import RouteMap from './RouteMap'
+import RouteInfo from './RouteInfo'
 import { vehicles as vehiclesApi, bookings as bookingsApi } from '../utils/api'
 import { formatCurrency } from '../utils/helpers'
 import { calculateFare, tierPriceForDistance } from '../utils/pricing'
@@ -37,6 +37,12 @@ const TRIP_TYPES = [
   { id: 'return', label: 'Return' },
   { id: 'hourly', label: 'Hourly' },
 ]
+const RECEIVED_VIA = [
+  { id: 'whatsapp', label: 'WhatsApp' },
+  { id: 'email', label: 'Email' },
+  { id: 'sms', label: 'SMS' },
+  { id: 'manual', label: 'Manual' },
+]
 const SERVICE_TYPES = ['Chauffeur Service', 'Airport Transfer']
 
 function AdminNewBookingWithMapsLoader({ onCreated }) {
@@ -68,6 +74,8 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
   const [providerId, setProviderId] = useState('')
   const [driverId, setDriverId] = useState('')
   const [driverPrice, setDriverPrice] = useState('')
+  const [providerPrice, setProviderPrice] = useState('')
+  const [receivedVia, setReceivedVia] = useState('manual')
 
   const [whatsappText, setWhatsappText] = useState('')
   const [parsing, setParsing] = useState(false)
@@ -240,6 +248,7 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
   const canSubmit =
     passengerName &&
     pickup.address &&
+    (!isAdmin || (passengerPhone && passengerEmail && (!needsDropoff || dropoff.address))) &&
     (!needsHours || hours) &&
     priceValid
 
@@ -249,7 +258,10 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
   // of silent.
   const missingFields = []
   if (!passengerName) missingFields.push('passenger name')
+  if (isAdmin && !passengerPhone) missingFields.push('phone')
+  if (isAdmin && !passengerEmail) missingFields.push('email')
   if (!pickup.address) missingFields.push('pickup location')
+  if (isAdmin && needsDropoff && !dropoff.address) missingFields.push('drop-off')
   if (needsHours && !hours) missingFields.push('hours')
   if (!priceValid) missingFields.push('a valid price')
 
@@ -289,6 +301,8 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
         provider_id: isAdmin && providerId ? providerId : undefined,
         driver_id: isAdmin && driverId ? driverId : undefined,
         driver_price: isAdmin && driverId && driverPrice !== '' ? driverPrice : undefined,
+        provider_price: isAdmin && providerId && providerPrice !== '' ? providerPrice : undefined,
+        received_via: receivedVia,
       })
       setSuccess(booking)
       showToast(`Booking #${booking.id} created for ${booking.passenger_name}.`)
@@ -326,6 +340,8 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
       setProviderId('')
       setDriverId('')
       setDriverPrice('')
+      setProviderPrice('')
+      setReceivedVia('manual')
     } catch (err) {
       setError(err.message || 'Failed to create booking')
     } finally {
@@ -391,6 +407,26 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
             <h1 className="font-heading text-2xl text-black">New Booking</h1>
             <p className="mt-1 text-sm text-black/50">Enter the client's trip details. No payment is taken now — it's invoiced.</p>
 
+            {isAdmin && (
+              <div className="mt-6">
+                <label className="mb-2 block text-sm text-black/60">Received via</label>
+                <div className="flex flex-wrap gap-2">
+                  {RECEIVED_VIA.map((r) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => setReceivedVia(r.id)}
+                      className={`border px-4 py-2 text-sm transition-colors ${
+                        receivedVia === r.id ? 'border-brand-gold bg-brand-gold/10 text-brand-black' : 'border-black/15 text-black/60'
+                      }`}
+                    >
+                      {r.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="mt-6 grid grid-cols-1 gap-6 sm:grid-cols-2">
               <div>
                 <label className="mb-2 block text-sm text-black/60">Trip Type</label>
@@ -424,7 +460,7 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
                 </select>
               </div>
               <div>
-                <label className="mb-2 block text-sm text-black/60">Passenger Name</label>
+                <label className="mb-2 block text-sm text-black/60">Customer Name</label>
                 <input
                   required
                   value={passengerName}
@@ -434,8 +470,9 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm text-black/60">Passenger Phone</label>
+                <label className="mb-2 block text-sm text-black/60">Phone{isAdmin ? '' : ' (optional)'}</label>
                 <input
+                  required={isAdmin}
                   value={passengerPhone}
                   onChange={(e) => setPassengerPhone(e.target.value)}
                   placeholder="Client's phone number"
@@ -443,9 +480,10 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm text-black/60">Passenger Email (optional)</label>
+                <label className="mb-2 block text-sm text-black/60">Email{isAdmin ? '' : ' (optional)'}</label>
                 <input
                   type="email"
+                  required={isAdmin}
                   value={passengerEmail}
                   onChange={(e) => setPassengerEmail(e.target.value)}
                   placeholder="Client's email"
@@ -453,7 +491,7 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
                 />
               </div>
               <div>
-                <label className="mb-2 block text-sm text-black/60">{needsDropoff ? 'Pickup Location' : 'From'}</label>
+                <label className="mb-2 block text-sm text-black/60">{needsDropoff ? 'Pickup' : 'From'}</label>
                 <PlacesAutocompleteInput
                   isLoaded={mapsLoaded}
                   value={pickup.address}
@@ -465,7 +503,7 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
               </div>
               {needsDropoff && (
                 <div>
-                  <label className="mb-2 block text-sm text-black/60">Destination (optional)</label>
+                  <label className="mb-2 block text-sm text-black/60">Drop{isAdmin ? '' : ' (optional)'}</label>
                   <PlacesAutocompleteInput
                     isLoaded={mapsLoaded}
                     value={dropoff.address}
@@ -703,9 +741,28 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
                   </select>
                 </div>
 
+                {providerId && (
+                  <div>
+                    <label className="mb-2 block text-sm text-black/60">Provider Charge (NZD, optional)</label>
+                    <div className="flex items-center border border-black/15 px-4 py-2">
+                      <span className="mr-1 text-black/40">$</span>
+                      <input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={providerPrice}
+                        onChange={(e) => setProviderPrice(e.target.value)}
+                        placeholder="0.00"
+                        className="w-full text-sm outline-none"
+                      />
+                    </div>
+                    <p className="mt-1 text-xs text-black/40">What this provider is charged or paid for the ride.</p>
+                  </div>
+                )}
+
                 {driverId && (
                   <div>
-                    <label className="mb-2 block text-sm text-black/60">Driver Price</label>
+                    <label className="mb-2 block text-sm text-black/60">Driver Price (optional)</label>
                     <div className="flex items-center border border-black/15 px-4 py-2">
                       <span className="mr-1 text-black/40">$</span>
                       <input
@@ -731,21 +788,13 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
         {/* Sidebar */}
         <div className="flex flex-col gap-4 lg:sticky lg:top-24 lg:h-fit">
           {needsDropoff && (
-            <div className="overflow-hidden border border-black/10 bg-white">
-              <RouteMap
-                isLoaded={mapsLoaded}
-                origin={pickup.lat ? pickup : null}
-                destination={dropoff.lat ? dropoff : null}
-                waypoints={stops}
-                onRouteCalculated={setRoute}
-              />
-            </div>
-          )}
-
-          {needsDropoff && route && (
-            <div className="border border-black/10 bg-white p-5 text-sm text-black/70">
-              Distance: {route.distanceKm} km · ~{route.durationMin} min
-            </div>
+            <RouteInfo
+              isLoaded={mapsLoaded}
+              origin={pickup}
+              destination={dropoff}
+              waypoints={stops}
+              onRouteCalculated={setRoute}
+            />
           )}
 
           <div className="border border-black/10 bg-white p-5">

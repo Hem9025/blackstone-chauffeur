@@ -3,6 +3,7 @@
 // export is a one-line mapping from a JS method name to an HTTP call — look
 // here first when wiring a new UI action to the server, rather than calling
 // fetch() directly from a component.
+import { IS_APP } from './appMode'
 const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5050/api'
 
 function getToken() {
@@ -18,6 +19,8 @@ function getToken() {
 // wrongly rejected as unauthenticated.
 async function request(path, { method = 'GET', body, auth = true, headers = {} } = {}) {
   const finalHeaders = { 'Content-Type': 'application/json', ...headers }
+  // Lets the server tell app bookings from website bookings.
+  if (IS_APP) finalHeaders['X-Client'] = 'app'
 
   if (auth) {
     const token = getToken()

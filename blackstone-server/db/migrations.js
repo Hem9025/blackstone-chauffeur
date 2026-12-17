@@ -24,6 +24,8 @@ const COLUMN_ADDITIONS = [
   { table: 'users', column: 'reset_token_expires', definition: 'DATETIME' },
   { table: 'bookings', column: 'provider_price', definition: 'DECIMAL(10, 2)' },
   { table: 'bookings', column: 'reference', definition: 'VARCHAR(100)' },
+  { table: 'bookings', column: 'booking_source', definition: 'VARCHAR(20)' },
+  { table: 'bookings', column: 'received_via', definition: 'VARCHAR(20)' },
   // coupons table itself is created by schema.sql (CREATE TABLE IF NOT
   // EXISTS, re-run on every boot) — these two columns just need adding to
   // whatever pre-existing bookings table doesn't have them yet.
@@ -145,6 +147,20 @@ export async function runMigrations(rawQuery, databaseName) {
       await rawQuery(`ALTER TABLE ${table} MODIFY COLUMN ${column} ${definition}`)
       console.log(`[db] Migration: made ${table}.${column} nullable`)
     }
+  }
+
+  // Old bookings have no source. Online ones always created a Stripe payment,
+  // staff-made ones never did, so that tells them apart.
+  try {
+    await rawQuery(
+      `UPDATE bookings SET booking_source = CASE
+         WHEN stripe_payment_intent_id IS NOT NULL THEN 'online_web'
+         WHEN customer_id IN (SELECT id FROM users WHERE role = 'provider') THEN 'provider'
+         ELSE 'admin' END
+       WHERE booking_source IS NULL`,
+    )
+  } catch (err) {
+    console.error('[db] Migration: could not backfill bookings.booking_source', err)
   }
 
   await ensureUserStatusAllowsInactive(rawQuery, databaseName)
