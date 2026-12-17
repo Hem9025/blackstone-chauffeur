@@ -1855,7 +1855,8 @@ router.get('/driver', authCheck, requireRole('driver'), async (req, res) => {
     // Explicit column list (see utils/driverRide.js) — adds vehicle and
     // passenger/customer contact details, and keeps total_price and other
     // customer-facing money out of what a driver's browser receives.
-    const rows = await loadDriverRides(req.user.id)
+    // Optional ?status= & ?date_from= & ?date_to= (used by the download preview)
+    const rows = await loadDriverRides(req.user.id, req.query)
     res.json(rows)
   } catch (err) {
     console.error(err)

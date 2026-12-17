@@ -93,7 +93,7 @@ export const bookings = {
   setPaymentStatus: (id, status) => api.patch(`/bookings/${id}/payment-status`, { status }),
   cancel: (id) => api.patch(`/bookings/${id}/cancel`),
   remove: (id) => api.delete(`/bookings/${id}`),
-  driver: () => api.get('/bookings/driver'),
+  driver: (query = '') => api.get(`/bookings/driver${query}`),
   downloadDriverReport: (query = '') => downloadFile(`/bookings/driver/report${query}`, 'my-rides.pdf'),
   downloadDriverCsv: (query = '') => downloadFile(`/bookings/driver/report-csv${query}`, 'my-rides.csv'),
   downloadInvoice: (id) => downloadFile(`/bookings/${id}/invoice`, `invoice-${id}.pdf`),
