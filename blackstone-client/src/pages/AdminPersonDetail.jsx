@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { ArrowLeft, CheckCircle2, XCircle, FileDown, FileSpreadsheet } from 'lucide-react'
+import DownloadPreviewButtons from '../components/DownloadPreviewButtons'
 import PageMeta from '../components/PageMeta'
 import StatusBadge from '../components/StatusBadge'
 import { bookings as bookingsApi, admin as adminApi } from '../utils/api'
@@ -106,6 +107,17 @@ export default function AdminPersonDetail({ role }) {
     setListPayment('')
   }
 
+  const personQuery = (() => {
+    const params = new URLSearchParams()
+    params.set(role === 'driver' ? 'driver_id' : 'provider_id', id)
+    params.set('sort', 'date_desc')
+    if (listFrom) params.set('date_from', listFrom)
+    if (listTo) params.set('date_to', listTo)
+    if (listStatus) params.set('status', listStatus)
+    if (listPayment) params.set('payment_status', listPayment)
+    return `?${params.toString()}`
+  })()
+
   const reportQuery = (() => {
     const params = new URLSearchParams()
     if (listFrom) params.set('date_from', listFrom)
@@ -161,18 +173,13 @@ export default function AdminPersonDetail({ role }) {
               <p className="mt-1 text-sm text-brand-black/60">{person.email}{person.phone ? ` · ${person.phone}` : ''}</p>
             </div>
             <div className="flex gap-2">
-              <button
-                onClick={() => bookingsApi.downloadPersonReport(role, id, person.name, reportQuery)}
-                className="flex items-center gap-1.5 border border-brand-black/15 px-3 py-2 text-xs font-medium text-brand-black/70 hover:border-brand-gold hover:text-brand-black"
-              >
-                <FileDown size={14} /> Download PDF
-              </button>
-              <button
-                onClick={() => bookingsApi.downloadPersonCsv(role, id, person.name, reportQuery)}
-                className="flex items-center gap-1.5 border border-brand-black/15 px-3 py-2 text-xs font-medium text-brand-black/70 hover:border-brand-gold hover:text-brand-black"
-              >
-                <FileSpreadsheet size={14} /> Download CSV
-              </button>
+              <DownloadPreviewButtons
+                loadRows={() => bookingsApi.all(personQuery)}
+                downloadCsv={() => bookingsApi.downloadPersonCsv(role, id, person.name, reportQuery)}
+                downloadPdf={() => bookingsApi.downloadPersonReport(role, id, person.name, reportQuery)}
+                summary={`${person.name}${listStatus ? ` · ${listStatus.replace('_', ' ')}` : ''}${listPayment ? ` · ${listPayment}` : ''}${listFrom || listTo ? ` · ${listFrom || 'start'} to ${listTo || 'now'}` : ''}`}
+                btnClass="flex items-center gap-1.5 border border-brand-black/15 px-3 py-2 text-xs font-medium text-brand-black/70 hover:border-brand-gold hover:text-brand-black disabled:opacity-40"
+              />
             </div>
           </div>
 

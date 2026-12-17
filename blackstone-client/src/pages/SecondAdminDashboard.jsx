@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Download, FileText, List, CalendarDays, CalendarPlus, PlusCircle, ChevronRight, Wand2 } from 'lucide-react'
+import { List, CalendarDays, CalendarPlus, PlusCircle, ChevronRight, Wand2 } from 'lucide-react'
+import DownloadPreviewButtons from '../components/DownloadPreviewButtons'
 import PageMeta from '../components/PageMeta'
 import BookingCalendar from '../components/BookingCalendar'
 import StatusBadge from '../components/StatusBadge'
@@ -239,20 +240,13 @@ export default function SecondAdminDashboard() {
             </div>
             {view !== 'new' && (
               <>
-                <button
-                  onClick={() => bookingsApi.downloadAllCsv(buildQuery())}
+                <DownloadPreviewButtons
                   disabled={!list.length}
-                  className="flex items-center gap-1 border border-brand-black/20 px-3 py-2 text-xs text-brand-black hover:bg-brand-black hover:text-white disabled:opacity-40"
-                >
-                  <Download size={13} /> CSV
-                </button>
-                <button
-                  onClick={() => bookingsApi.downloadAllReport(buildQuery())}
-                  disabled={!list.length}
-                  className="flex items-center gap-1 border border-brand-black/20 px-3 py-2 text-xs text-brand-black hover:bg-brand-black hover:text-white disabled:opacity-40"
-                >
-                  <FileText size={13} /> PDF
-                </button>
+                  loadRows={() => bookingsApi.all(buildQuery())}
+                  downloadCsv={() => bookingsApi.downloadAllCsv(buildQuery())}
+                  downloadPdf={() => bookingsApi.downloadAllReport(buildQuery())}
+                  summary={`${source === 'online' ? 'Online' : 'Admin'} bookings${status ? ` · ${status.replace('_', ' ')}` : ''}${paymentStatus ? ` · ${paymentStatus}` : ''}${dateFrom || dateTo ? ` · ${dateFrom || 'start'} to ${dateTo || 'now'}` : ''}`}
+                />
               </>
             )}
           </div>

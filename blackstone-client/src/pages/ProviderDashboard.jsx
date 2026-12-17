@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useJsApiLoader } from '@react-google-maps/api'
 import { Download, FileText, Plus, X, Info, Wand2, AlertTriangle } from 'lucide-react'
+import DownloadPreviewButtons from '../components/DownloadPreviewButtons'
 import PageMeta from '../components/PageMeta'
 import Button from '../components/Button'
 import PlacesAutocompleteInput from '../components/PlacesAutocompleteInput'
@@ -791,20 +792,13 @@ function PastBookingsTab() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-heading text-3xl text-brand-black">Past Bookings</h1>
         <div className="flex gap-2">
-          <button
-            onClick={() => bookingsApi.downloadMyCsv(buildQuery())}
+          <DownloadPreviewButtons
             disabled={!list.length}
-            className="flex items-center gap-1 border border-brand-black/20 px-3 py-2 text-xs text-brand-black hover:bg-brand-black hover:text-white disabled:opacity-40"
-          >
-            <Download size={13} /> CSV
-          </button>
-          <button
-            onClick={() => bookingsApi.downloadMyReport(buildQuery())}
-            disabled={!list.length}
-            className="flex items-center gap-1 border border-brand-black/20 px-3 py-2 text-xs text-brand-black hover:bg-brand-black hover:text-white disabled:opacity-40"
-          >
-            <FileText size={13} /> PDF
-          </button>
+            loadRows={() => bookingsApi.my(buildQuery())}
+            downloadCsv={() => bookingsApi.downloadMyCsv(buildQuery())}
+            downloadPdf={() => bookingsApi.downloadMyReport(buildQuery())}
+            summary="Your filtered bookings"
+          />
         </div>
       </div>
 
