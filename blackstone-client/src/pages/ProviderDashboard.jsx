@@ -8,7 +8,6 @@ import RouteMap from '../components/RouteMap'
 import { vehicles as vehiclesApi, bookings as bookingsApi } from '../utils/api'
 import { formatCurrency, formatDate } from '../utils/helpers'
 import { calculateFare, tierPriceForDistance } from '../utils/pricing'
-import { bookingsToCSV } from '../utils/exportBookings'
 import { useToast } from '../context/ToastContext'
 // Note: unlike the customer-facing Booking.jsx, provider-created bookings
 // have no minimum-advance-days restriction — providers can book last-minute
@@ -793,7 +792,7 @@ function PastBookingsTab() {
         <h1 className="font-heading text-3xl text-brand-black">Past Bookings</h1>
         <div className="flex gap-2">
           <button
-            onClick={() => bookingsToCSV(list, 'my-bookings.csv')}
+            onClick={() => bookingsApi.downloadMyCsv(buildQuery())}
             disabled={!list.length}
             className="flex items-center gap-1 border border-brand-black/20 px-3 py-2 text-xs text-brand-black hover:bg-brand-black hover:text-white disabled:opacity-40"
           >

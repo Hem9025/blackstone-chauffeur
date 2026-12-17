@@ -8,12 +8,20 @@ import { bookings as bookingsApi } from '../utils/api'
 export default function DriverDownloads({ disabled, className = '' }) {
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [status, setStatus] = useState('')
 
   async function run(kind) {
     setBusy(kind)
     setError('')
     try {
-      await (kind === 'csv' ? bookingsApi.downloadDriverCsv() : bookingsApi.downloadDriverReport())
+      const params = new URLSearchParams()
+      if (from) params.set('date_from', from)
+      if (to) params.set('date_to', to)
+      if (status) params.set('status', status)
+      const qs = params.toString() ? `?${params.toString()}` : ''
+      await (kind === 'csv' ? bookingsApi.downloadDriverCsv(qs) : bookingsApi.downloadDriverReport(qs))
     } catch (err) {
       setError(err.message || 'Download failed')
     } finally {
@@ -26,6 +34,17 @@ export default function DriverDownloads({ disabled, className = '' }) {
 
   return (
     <div className={className}>
+      <div className="mb-2 flex flex-wrap items-center gap-2">
+        <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} aria-label="From date" className="border border-brand-black/15 px-2 py-1.5 text-xs" />
+        <span className="text-xs text-brand-black/40">to</span>
+        <input type="date" value={to} onChange={(e) => setTo(e.target.value)} aria-label="To date" className="border border-brand-black/15 px-2 py-1.5 text-xs" />
+        <select value={status} onChange={(e) => setStatus(e.target.value)} aria-label="Status" className="border border-brand-black/15 px-2 py-1.5 text-xs">
+          <option value="">All statuses</option>
+          {['assigned', 'en_route', 'arrived', 'completed', 'cancelled'].map((s) => (
+            <option key={s} value={s}>{s.replace('_', ' ')}</option>
+          ))}
+        </select>
+      </div>
       <div className="flex gap-2">
         <button type="button" onClick={() => run('csv')} disabled={disabled || !!busy} className={btn}>
           <Download size={13} /> {busy === 'csv' ? 'Preparing…' : 'CSV'}

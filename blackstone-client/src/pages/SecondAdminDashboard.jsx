@@ -8,7 +8,6 @@ import AdminNewBookingTab from '../components/AdminNewBookingTab'
 import BookingDetailsModal from '../components/BookingDetailsModal'
 import { bookings as bookingsApi } from '../utils/api'
 import { formatCurrency, formatDate } from '../utils/helpers'
-import { bookingsToCSV } from '../utils/exportBookings'
 import { googleCalendarUrl } from '../utils/googleCalendar'
 import { IS_APP } from '../utils/appMode'
 
@@ -241,7 +240,7 @@ export default function SecondAdminDashboard() {
             {view !== 'new' && (
               <>
                 <button
-                  onClick={() => bookingsToCSV(list, 'all-bookings.csv')}
+                  onClick={() => bookingsApi.downloadAllCsv(buildQuery())}
                   disabled={!list.length}
                   className="flex items-center gap-1 border border-brand-black/20 px-3 py-2 text-xs text-brand-black hover:bg-brand-black hover:text-white disabled:opacity-40"
                 >
