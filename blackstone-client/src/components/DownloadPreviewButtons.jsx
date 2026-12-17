@@ -48,7 +48,7 @@ export default function DownloadPreviewButtons({
     setBusy(true)
     setError('')
     try {
-      await (preview.kind === 'csv' ? downloadCsv() : downloadPdf())
+      await (preview.kind === 'csv' ? downloadCsv(preview.rows) : downloadPdf(preview.rows))
       setPreview(null)
     } catch (err) {
       setError(err.message || 'Download failed')

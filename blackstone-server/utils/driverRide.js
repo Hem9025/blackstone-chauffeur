@@ -26,6 +26,11 @@ export async function loadDriverRides(driverId, filters = {}) {
   if (filters.status) { where.push('b.booking_status = ?'); params.push(filters.status) }
   if (filters.date_from) { where.push('b.date >= ?'); params.push(filters.date_from) }
   if (filters.date_to) { where.push('b.date <= ?'); params.push(filters.date_to) }
+  // Exact list from the download preview — guarantees the file matches it.
+  if (filters.ids) {
+    const ids = String(filters.ids).split(',').map((n) => Number(n)).filter((n) => Number.isInteger(n) && n > 0)
+    if (ids.length) { where.push(`b.id IN (${ids.map(() => '?').join(',')})`); params.push(...ids) }
+  }
   const { rows } = await query(
     `SELECT ${DRIVER_RIDE_COLUMNS} ${DRIVER_RIDE_JOINS}
      WHERE ${where.join(' AND ')} ORDER BY b.date, b.time`,

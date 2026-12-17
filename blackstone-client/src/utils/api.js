@@ -120,6 +120,7 @@ async function downloadFile(path, filename) {
   const token = getToken()
   const res = await fetch(`${BASE_URL}${path}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
+    cache: 'no-store',
   })
   if (!res.ok) {
     const data = await res.json().catch(() => null)

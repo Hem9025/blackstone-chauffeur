@@ -10,8 +10,10 @@ export default function DriverDownloads({ disabled, className = '' }) {
   const [to, setTo] = useState('')
   const [status, setStatus] = useState('')
 
-  function qs() {
+  // `rows` = what the preview showed; sending their ids makes the file match it exactly.
+  function qs(rows) {
     const params = new URLSearchParams()
+    if (rows) params.set('ids', rows.map((r) => r.id).join(','))
     if (from) params.set('date_from', from)
     if (to) params.set('date_to', to)
     if (status) params.set('status', status)
@@ -38,8 +40,8 @@ export default function DriverDownloads({ disabled, className = '' }) {
       <DownloadPreviewButtons
         disabled={disabled}
         loadRows={() => bookingsApi.driver(qs())}
-        downloadCsv={() => bookingsApi.downloadDriverCsv(qs())}
-        downloadPdf={() => bookingsApi.downloadDriverReport(qs())}
+        downloadCsv={(rows) => bookingsApi.downloadDriverCsv(qs(rows))}
+        downloadPdf={(rows) => bookingsApi.downloadDriverReport(qs(rows))}
         summary={summary}
         priceKey="driver_price"
         priceLabel="Pay"
