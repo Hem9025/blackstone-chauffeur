@@ -47,6 +47,8 @@ export default function AdminPersonDetail({ role }) {
   const [listFilterMonth, setListFilterMonth] = useState('')
   const [listFrom, setListFrom] = useState('')
   const [listTo, setListTo] = useState('')
+  const [listStatus, setListStatus] = useState('')
+  const [listPayment, setListPayment] = useState('')
 
   const [paymentHistory, setPaymentHistory] = useState([])
   const [loadingPayments, setLoadingPayments] = useState(false)
@@ -79,12 +81,14 @@ export default function AdminPersonDetail({ role }) {
     params.set('sort', 'date_desc')
     if (listFrom) params.set('date_from', listFrom)
     if (listTo) params.set('date_to', listTo)
+    if (listStatus) params.set('status', listStatus)
+    if (listPayment) params.set('payment_status', listPayment)
     bookingsApi
       .all(`?${params.toString()}`)
       .then(setBookingList)
       .catch(() => setBookingList([]))
       .finally(() => setLoadingBookings(false))
-  }, [role, id, listFrom, listTo])
+  }, [role, id, listFrom, listTo, listStatus, listPayment])
 
   function applyMonthFilter(month) {
     setListFilterMonth(month)
@@ -98,12 +102,16 @@ export default function AdminPersonDetail({ role }) {
     setListFilterMonth('')
     setListFrom('')
     setListTo('')
+    setListStatus('')
+    setListPayment('')
   }
 
   const reportQuery = (() => {
     const params = new URLSearchParams()
     if (listFrom) params.set('date_from', listFrom)
     if (listTo) params.set('date_to', listTo)
+    if (listStatus) params.set('status', listStatus)
+    if (listPayment) params.set('payment_status', listPayment)
     const qs = params.toString()
     return qs ? `?${qs}` : ''
   })()
@@ -247,7 +255,19 @@ export default function AdminPersonDetail({ role }) {
                   onChange={(e) => { setListFilterMonth(''); setListTo(e.target.value) }}
                   className="border border-brand-black/15 px-2.5 py-1.5 text-xs"
                 />
-                {(listFilterMonth || listFrom || listTo) && (
+                <select value={listStatus} onChange={(e) => setListStatus(e.target.value)} className="border border-brand-black/15 px-2.5 py-1.5 text-xs">
+                  <option value="">All statuses</option>
+                  {['pending', 'assigned', 'en_route', 'arrived', 'completed', 'archived', 'cancelled'].map((s) => (
+                    <option key={s} value={s}>{s.replace('_', ' ')}</option>
+                  ))}
+                </select>
+                <select value={listPayment} onChange={(e) => setListPayment(e.target.value)} className="border border-brand-black/15 px-2.5 py-1.5 text-xs">
+                  <option value="">All payments</option>
+                  {['pending', 'paid', 'failed', 'refunded'].map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+                {(listFilterMonth || listFrom || listTo || listStatus || listPayment) && (
                   <button
                     type="button"
                     onClick={clearListFilter}

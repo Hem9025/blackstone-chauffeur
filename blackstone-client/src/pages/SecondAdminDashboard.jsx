@@ -55,6 +55,8 @@ export default function SecondAdminDashboard() {
   // Online = customers booking via the website/app; Admin = entered by staff
   // (or a provider) from the admin form.
   const [source, setSource] = useState('online')
+  const [driverFilter, setDriverFilter] = useState('')
+  const [providerFilter, setProviderFilter] = useState('')
 
   function buildQuery() {
     const params = new URLSearchParams()
@@ -64,6 +66,8 @@ export default function SecondAdminDashboard() {
     if (dateTo) params.set('date_to', dateTo)
     if (sort) params.set('sort', sort)
     if (source) params.set('source', source)
+    if (driverFilter) params.set('driver_id', driverFilter)
+    if (providerFilter) params.set('provider_id', providerFilter)
     const qs = params.toString()
     return qs ? `?${qs}` : ''
   }
@@ -77,7 +81,7 @@ export default function SecondAdminDashboard() {
       .finally(() => setLoading(false))
   }
 
-  useEffect(load, [status, paymentStatus, dateFrom, dateTo, sort, source])
+  useEffect(load, [status, paymentStatus, dateFrom, dateTo, sort, source, driverFilter, providerFilter])
 
   useEffect(() => {
     bookingsApi.drivers().then(setDrivers).catch(() => setDrivers([]))
@@ -293,6 +297,18 @@ export default function SecondAdminDashboard() {
             <option value="">All payment statuses</option>
             {PAYMENT_OPTIONS.map((s) => (
               <option key={s} value={s}>{s}</option>
+            ))}
+          </select>
+          <select value={driverFilter} onChange={(e) => setDriverFilter(e.target.value)} className="border border-brand-black/15 px-3 py-2 text-sm">
+            <option value="">All drivers</option>
+            {drivers.map((d) => (
+              <option key={d.id} value={d.id}>{d.name}</option>
+            ))}
+          </select>
+          <select value={providerFilter} onChange={(e) => setProviderFilter(e.target.value)} className="border border-brand-black/15 px-3 py-2 text-sm">
+            <option value="">All providers</option>
+            {providers.map((p) => (
+              <option key={p.id} value={p.id}>{p.name}</option>
             ))}
           </select>
           <input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="border border-brand-black/15 px-3 py-2 text-sm" />
