@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { List, CalendarDays, CalendarPlus, PlusCircle, ChevronRight, Wand2 } from 'lucide-react'
+import { SlidersHorizontal, List, CalendarDays, CalendarPlus, PlusCircle, ChevronRight, Wand2 } from 'lucide-react'
 import DownloadPreviewButtons from '../components/DownloadPreviewButtons'
 import PageMeta from '../components/PageMeta'
 import BookingCalendar from '../components/BookingCalendar'
@@ -56,6 +56,7 @@ export default function SecondAdminDashboard() {
   // (or a provider) from the admin form.
   const [source, setSource] = useState('online')
   const [driverFilter, setDriverFilter] = useState('')
+  const [showFilters, setShowFilters] = useState(false)
   const [providerFilter, setProviderFilter] = useState('')
 
   function buildQuery() {
@@ -205,6 +206,8 @@ export default function SecondAdminDashboard() {
     )
   }
 
+  const activeFilters = [status, paymentStatus, driverFilter, providerFilter, dateFrom, dateTo].filter(Boolean).length
+
   const dayBookings = list.filter((b) => b.date && sameDay(new Date(b.date), selectedDate))
 
   return (
@@ -213,7 +216,7 @@ export default function SecondAdminDashboard() {
 
       <section>
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-heading text-3xl text-brand-black">All Bookings</h1>
+          <h1 className={`font-heading text-brand-black ${IS_APP ? 'text-2xl' : 'text-3xl'}`}>All Bookings</h1>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex border border-brand-black/15">
               <button
@@ -240,6 +243,18 @@ export default function SecondAdminDashboard() {
             </div>
             {view !== 'new' && (
               <>
+                {IS_APP && (
+                  <button
+                    type="button"
+                    onClick={() => setShowFilters((v) => !v)}
+                    className="flex items-center gap-1 border border-brand-black/20 px-3 py-2 text-xs text-brand-black"
+                  >
+                    <SlidersHorizontal size={13} /> Filters
+                    {activeFilters > 0 && (
+                      <span className="ml-1 rounded-full bg-brand-gold px-1.5 text-[10px] font-semibold text-brand-black">{activeFilters}</span>
+                    )}
+                  </button>
+                )}
                 <DownloadPreviewButtons
                   disabled={!list.length}
                   loadRows={() => bookingsApi.all(buildQuery())}
@@ -279,7 +294,7 @@ export default function SecondAdminDashboard() {
             </button>
           ))}
         </div>
-        <div className="mt-4 flex flex-wrap gap-3">
+        <div className={`mt-4 flex-wrap gap-3 ${IS_APP && !showFilters ? 'hidden' : 'flex'}`}>
           <select value={status} onChange={(e) => setStatus(e.target.value)} className="border border-brand-black/15 px-3 py-2 text-sm">
             <option value="">All statuses</option>
             {STATUS_OPTIONS.map((s) => (
@@ -321,6 +336,38 @@ export default function SecondAdminDashboard() {
 
         {!loading && !error && view === 'list' && (
           <div className="mt-6">
+            {IS_APP ? (
+              <div className="flex flex-col gap-2">
+                {list.map((b) => (
+                  <button
+                    key={b.id}
+                    type="button"
+                    onClick={() => setSelectedBooking(b)}
+                    className="flex w-full items-center gap-3 rounded-2xl border border-black/5 bg-white px-4 py-3 text-left"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <p className="truncate text-sm font-semibold text-brand-black">{b.passenger_name || b.customer_name || '—'}</p>
+                        <p className="shrink-0 text-sm font-semibold text-brand-black">{formatCurrency(b.total_price)}</p>
+                      </div>
+                      <p className="mt-0.5 truncate text-xs text-brand-black/55">
+                        {formatDate(b.date)}{b.time ? ` · ${String(b.time).slice(0, 5)}` : ''}
+                        {' · '}{{ online_web: 'Website', online_app: 'App', admin: 'Admin', provider: 'Provider' }[b.booking_source] || ''}
+                        {b.received_via ? ` · ${b.received_via}` : ''}
+                      </p>
+                      <p className="truncate text-xs text-brand-black/45">
+                        {b.pickup || 'No pickup'}{b.dropoff ? ` → ${b.dropoff}` : ''}
+                      </p>
+                      <div className="mt-2 flex items-center gap-2">
+                        <StatusBadge status={b.booking_status} />
+                        <span className="text-[11px] capitalize text-brand-black/50">{b.payment_status}</span>
+                      </div>
+                    </div>
+                    <ChevronRight size={16} className="shrink-0 text-brand-black/30" />
+                  </button>
+                ))}
+              </div>
+            ) : (
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-brand-black/10 text-left text-brand-black/50">
@@ -356,6 +403,7 @@ export default function SecondAdminDashboard() {
                 ))}
               </tbody>
             </table>
+            )}
             {!list.length && <p className="py-8 text-brand-black/50">No bookings found.</p>}
           </div>
         )}
