@@ -8,6 +8,14 @@ import { useAuth } from '../context/AuthContext'
 const ROLES = ['customer', 'driver', 'provider', 'second_admin', 'admin']
 const CREATABLE_ROLES = ['customer', 'driver', 'provider']
 
+// Tabs group accounts by role. Admins (admin + second_admin) sit with the
+// drivers, i.e. the "team" side of the business.
+const TABS = [
+  { id: 'driver', label: 'Drivers', roles: ['driver', 'admin', 'second_admin'] },
+  { id: 'customer', label: 'Customers', roles: ['customer'] },
+  { id: 'provider', label: 'Providers', roles: ['provider'] },
+]
+
 const BLANK_FORM = { name: '', email: '', phone: '', password: '', role: 'provider' }
 
 export default function AdminUsersPanel() {
@@ -21,6 +29,7 @@ export default function AdminUsersPanel() {
   const [actionError, setActionError] = useState('')
   const [busyId, setBusyId] = useState(null)
 
+  const [tab, setTab] = useState('driver')
   const [showCreate, setShowCreate] = useState(false)
   const [form, setForm] = useState(BLANK_FORM)
   const [createError, setCreateError] = useState('')
@@ -99,7 +108,7 @@ export default function AdminUsersPanel() {
   }
 
   function openCreate() {
-    setForm(BLANK_FORM)
+    setForm({ ...BLANK_FORM, role: tab })
     setCreateError('')
     setShowCreate(true)
   }
@@ -119,6 +128,9 @@ export default function AdminUsersPanel() {
     }
   }
 
+  const activeTab = TABS.find((t) => t.id === tab)
+  const visible = list.filter((u) => activeTab.roles.includes(u.role))
+
   return (
     <div>
       <PageMeta title="Manage Users" description="User management — BlackStone Chauffeur admin." />
@@ -134,6 +146,19 @@ export default function AdminUsersPanel() {
           Create driver, provider, or customer accounts directly — useful for providers, since
           there's no public sign-up form for that role.
         </p>
+
+        <div className="mt-6 flex border border-brand-black/15 text-sm">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => setTab(t.id)}
+              className={`flex-1 px-3 py-3 ${tab === t.id ? 'bg-brand-black text-white' : 'text-brand-black/60'}`}
+            >
+              {t.label} ({list.filter((u) => t.roles.includes(u.role)).length})
+            </button>
+          ))}
+        </div>
 
         {loading && <p className="mt-8 text-brand-black/50">Loading…</p>}
         {error && <p className="mt-8 text-red-500">{error}</p>}
@@ -152,7 +177,7 @@ export default function AdminUsersPanel() {
                 </tr>
               </thead>
               <tbody>
-                {list.map((u) => (
+                {visible.map((u) => (
                   <tr key={u.id} className={`border-b border-brand-black/5 ${u.status === 'inactive' ? 'opacity-50' : ''}`}>
                     <td className="py-2 pr-4">{u.name}</td>
                     <td className="py-2 pr-4">{u.email}</td>
@@ -206,6 +231,7 @@ export default function AdminUsersPanel() {
                 ))}
               </tbody>
             </table>
+            {!visible.length && <p className="py-8 text-brand-black/50">No {activeTab.label.toLowerCase()} yet.</p>}
           </div>
         )}
 
