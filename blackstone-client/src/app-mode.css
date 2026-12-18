@@ -75,6 +75,8 @@ html.app-mode main section { padding-top: 1rem; padding-bottom: 1rem; }
 /* Tables become one card per row (labels filled in by utils/appTables.js) so
    nothing needs sideways scrolling on a phone. */
 html.app-mode main .overflow-x-auto { overflow-x: visible; }
+/* Compact card per row: first cell is the title, the rest sit in a 2-column
+   grid with the label above the value, so a row takes ~1/3 of the height. */
 html.app-mode table.app-table,
 html.app-mode table.app-table tbody,
 html.app-mode table.app-table tr,
@@ -83,31 +85,68 @@ html.app-mode table.app-table thead {
   position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
 }
 html.app-mode table.app-table tbody tr {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 12px;
+  row-gap: 6px;
   background: #fff;
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid rgba(0, 0, 0, 0.06);
   border-radius: 14px;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
   padding: 10px 14px;
 }
 html.app-mode table.app-table td {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 6px 0;
+  display: block;
+  min-width: 0;
+  padding: 0;
   border: 0;
-  text-align: right;
+  text-align: left;
   word-break: break-word;
+  font-size: 13px;
 }
 html.app-mode table.app-table td[data-label]::before {
   content: attr(data-label);
-  flex: 0 0 38%;
-  text-align: left;
-  font-size: 12px;
+  display: block;
+  font-size: 10px;
   font-weight: 600;
-  color: rgba(0, 0, 0, 0.45);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: rgba(0, 0, 0, 0.4);
+  margin-bottom: 1px;
 }
+/* First cell = card title, full width, no label */
+html.app-mode table.app-table td:first-child {
+  grid-column: 1 / -1;
+  font-size: 15px;
+  font-weight: 600;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.06);
+}
+html.app-mode table.app-table td:first-child::before { display: none; }
 html.app-mode table.app-table td:empty { display: none; }
-html.app-mode table.app-table td > * { max-width: 62%; }
-html.app-mode table.app-table td:not([data-label]) { justify-content: center; text-align: center; }
-html.app-mode table.app-table td:not([data-label]) > * { max-width: 100%; }
+/* Action / unlabelled cells (buttons, chevrons) span the full row */
+html.app-mode table.app-table td:not([data-label]) { grid-column: 1 / -1; text-align: left; }
+html.app-mode table.app-table td:not([data-label]):not(:first-child) { display: flex; gap: 8px; flex-wrap: wrap; }
+html.app-mode table.app-table td button { min-height: 36px; }
+
+/* Filter rows: two controls per line instead of one tall stack */
+html.app-mode main .flex-wrap > select,
+html.app-mode main .flex-wrap > input[type="date"],
+html.app-mode main .flex-wrap > input[type="month"] {
+  flex: 1 1 44%;
+  min-width: 0;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+/* Tighter spacing in cards and sections */
+html.app-mode main .p-6,
+html.app-mode main .p-8 { padding: 1rem; }
+html.app-mode main .py-10 { padding-top: 1rem; padding-bottom: 1rem; }
+html.app-mode main .py-12,
+html.app-mode main .py-16 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+html.app-mode main .gap-8 { gap: 1rem; }
+html.app-mode main .mt-8 { margin-top: 1.25rem; }
+html.app-mode main .mt-6 { margin-top: 1rem; }
+html.app-mode main h1.font-heading { font-size: 1.5rem; }
+html.app-mode main h2.font-heading { font-size: 1.15rem; }
