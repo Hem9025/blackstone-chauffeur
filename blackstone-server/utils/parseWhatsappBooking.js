@@ -59,7 +59,7 @@ function findDate(text) {
   // first substring the regex happens to find, which is often an unrelated
   // "<number> <word>" like a street address) and use the first one whose
   // second word is a real month name.
-  for (const cand of text.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?\s+([a-zA-Z]+)\s*(\d{4})?\b/g)) {
+  for (const cand of text.matchAll(/\b(\d{1,2})(?:st|nd|rd|th)?[ \t]+([a-zA-Z]+)[ \t]*(\d{4})?\b/g)) {
     const month = MONTHS[cand[2].toLowerCase()]
     if (!month) continue
     const iso = cand[3] ? toISODate(+cand[3], month, +cand[1]) : nextOccurrence(month, +cand[1])
@@ -67,7 +67,7 @@ function findDate(text) {
   }
 
   // "July 30" / "Jul 30, 2026"
-  for (const cand of text.matchAll(/\b([a-zA-Z]+)\s+(\d{1,2})(?:st|nd|rd|th)?,?\s*(\d{4})?\b/g)) {
+  for (const cand of text.matchAll(/\b([a-zA-Z]+)[ \t]+(\d{1,2})(?:st|nd|rd|th)?,?[ \t]*(\d{4})?\b/g)) {
     const month = MONTHS[cand[1].toLowerCase()]
     if (!month) continue
     const iso = cand[3] ? toISODate(+cand[3], month, +cand[2]) : nextOccurrence(month, +cand[2])
@@ -178,7 +178,7 @@ function guessTripType(text) {
 // false-positives on unrelated two-letter+digits substrings.
 function findFlightNumber(text) {
   if (!/\bflight\b/i.test(text)) return null
-  const m = text.match(/\bflight\b[^A-Za-z0-9]{0,10}([A-Z]{2}\s?\d{2,4})/i)
+  const m = text.match(/\bflight(?:[ \t]*(?:number|no\.?))?[^A-Za-z0-9]{0,10}([A-Z]{2}[ \t]?\d{2,4})/i)
   return m ? m[1].replace(/\s+/, '').toUpperCase() : null
 }
 
@@ -186,18 +186,22 @@ function findFlightNumber(text) {
 // label/keyword-anchored (not a bare "for 4") since a bare number is too
 // easy to confuse with hours, a time, or an address.
 function findPassengerCount(text) {
-  let m = text.match(/(\d+)\s*(?:passengers?|pax|people|persons?|adults?|guests?)\b/i)
+  let m = text.match(/\b(?:passengers?|pax|no\.? of (?:passengers|pax))[ \t]*[:\-][ \t]*(\d{1,2})\b/i)
   if (m) return Number(m[1])
-  m = text.match(/\bparty\s+of\s+(\d+)\b/i)
+  m = text.match(/\b(\d{1,2})[ \t]*(?:passengers?|pax|people|persons?|adults?|guests?)\b/i)
+  if (m) return Number(m[1])
+  m = text.match(/\bparty[ \t]+of[ \t]+(\d{1,2})\b/i)
   if (m) return Number(m[1])
   return null
 }
 
 // "3 bags" / "2 suitcases" / "2 pieces of luggage"
 function findLuggageCount(text) {
-  let m = text.match(/(\d+)\s*(?:bags?|suitcases?|luggage)\b/i)
+  let m = text.match(/\b(?:luggage|bags?|suitcases?)[ \t]*[:\-][ \t]*(\d{1,2})\b/i)
   if (m) return Number(m[1])
-  m = text.match(/(\d+)\s*(?:pieces?)\s+of\s+luggage\b/i)
+  m = text.match(/\b(\d{1,2})[ \t]*(?:bags?|suitcases?|luggage)\b/i)
+  if (m) return Number(m[1])
+  m = text.match(/\b(\d{1,2})[ \t]*(?:pieces?)[ \t]+of[ \t]+luggage\b/i)
   if (m) return Number(m[1])
   return null
 }
@@ -303,12 +307,15 @@ function guessName(text) {
 // the text doesn't look like this style so the normal parser is used untouched.
 // ---------------------------------------------------------------------------
 const RECORD_LABELS = [
+  'pickup location', 'pick-up location', 'pick up location', 'drop-off location', 'drop off location', 'dropoff location',
+  'pickup time', 'pick-up time', 'pick up time', 'passenger name', 'contact number', 'flight number',
+  'vehicle type', 'service type', 'name sign', 'number of passengers', 'no of passengers',
   'client reference', 'client ref', 'booking reference', 'booking ref', 'drop-off', 'drop off', 'dropoff',
   'pick-up', 'pick up', 'pickup', 'destination', 'drop', 'passengers', 'passenger', 'customer', 'contact', 'client',
   'flight', 'phone', 'mobile', 'date', 'time', 'pax', 'vehicle', 'notes', 'note', 'name', 'luggage', 'bags',
   'reference', 'ref',
 ]
-const RECORD_RE = new RegExp(`(?:^|[\\s,;])(${RECORD_LABELS.join('|')})\\s*:\\s*`, 'gi')
+const RECORD_RE = new RegExp(`(?:^|[\\s,;])(${[...RECORD_LABELS].sort((x, y) => y.length - x.length).join('|')})\\s*:\\s*`, 'gi')
 
 function parseRecord(text) {
   const matches = [...text.matchAll(RECORD_RE)]
@@ -442,22 +449,38 @@ export function parseWhatsappBooking(rawText, vehicles = []) {
       return out.replace(/\s+/g, ' ').replace(/[,;\s]+$/, '').trim() || null
     }
     const nameFromLead = rec.lead && rec.lead.split(' ').length <= 5 && /^[A-Za-z .'-]+$/.test(rec.lead) ? rec.lead : null
-    const flightRaw = rec.get('flight')
+    const explicitName = rec.get('passenger name', 'name', 'passenger', 'customer')
+    const flightRaw = rec.get('flight number', 'flight')
     const flightCode = flightRaw ? (flightRaw.match(/[A-Z]{2}\s?\d{2,4}/i) || [])[0] : null
     const client = rec.get('client')
     const clientRef = rec.get('client ref', 'client reference', 'booking ref', 'booking reference', 'ref', 'reference')
     const extraNotes = [
       client ? `Client: ${client}` : '',
-      clientRef ? `Client Ref: ${clientRef}` : '',
+      clientRef ? `${client ? 'Client Ref' : 'Ref'}: ${clientRef}` : '',
       flightRaw ? `Flight: ${flightRaw}` : '',
       rec.get('notes', 'note') || '',
     ].filter(Boolean).join('\n').slice(0, 250)
+    const contactRaw = rec.get('contact number', 'contact', 'phone', 'mobile')
+    const digits = (v) => {
+      const mm = String(v || '').match(/\d{1,2}/)
+      return mm ? Number(mm[0]) : null
+    }
+    const recDate = rec.get('date') ? findDate(rec.get('date')) : null
+    const recTime = rec.get('pickup time', 'pick up time', 'time') ? findTime(rec.get('pickup time', 'pick up time', 'time')) : null
+    const serviceRaw = rec.get('service type')
+    const recVehicle = rec.get('vehicle type', 'vehicle') ? guessVehicle(rec.get('vehicle type', 'vehicle'), vehicles) : null
     recOverride = {
-      passenger_name: nameFromLead || rec.get('name', 'passenger', 'customer') || passenger_name,
-      passenger_phone: (rec.get('contact', 'phone', 'mobile') && findPhone(rec.get('contact', 'phone', 'mobile'))) || passenger_phone,
-      pickup: stripWhen(rec.get('pickup', 'pick up', 'pick-up')) || pickup,
-      dropoff: stripWhen(rec.get('dropoff', 'drop off', 'drop-off', 'drop', 'destination')) || dropoff,
-      service_type: flightRaw ? 'Airport Transfer' : serviceType,
+      passenger_name: explicitName || nameFromLead || passenger_name,
+      passenger_phone: (contactRaw && findPhone(contactRaw)) || passenger_phone,
+      pickup: stripWhen(rec.get('pickup location', 'pick up location', 'pickup', 'pick up')) || pickup,
+      dropoff: stripWhen(rec.get('drop off location', 'dropoff', 'drop off', 'drop', 'destination')) || dropoff,
+      ...(recDate ? { date: recDate.iso } : {}),
+      ...(recTime ? { time: recTime.hhmm } : {}),
+      ...(digits(rec.get('passengers', 'number of passengers', 'no of passengers', 'pax')) != null
+        ? { passengers: digits(rec.get('passengers', 'number of passengers', 'no of passengers', 'pax')) } : {}),
+      ...(digits(rec.get('luggage', 'bags')) != null ? { suitcases: digits(rec.get('luggage', 'bags')) } : {}),
+      ...(recVehicle ? { vehicle_id: recVehicle.id, vehicle_name: recVehicle.name } : {}),
+      service_type: flightRaw || /airport/i.test(serviceRaw || '') ? 'Airport Transfer' : serviceType,
       flight_number: flightCode ? flightCode.replace(/\s+/, '').toUpperCase() : flight_number,
       reference_number: clientRef || reference_number,
       notes: extraNotes || notes,
@@ -505,7 +528,11 @@ export function parseWhatsappBooking(rawText, vehicles = []) {
     findNotes(text),
   ]
   if (rec) used.push(rec.lead, ...Object.values(rec.fields))
-  const leftover = findLeftover(text, used)
+  // For "Label: value" messages every labelled field is already handled, so
+  // only lines that carry no label at all can hold extra information.
+  const labelRe = new RegExp(RECORD_RE.source, 'i')
+  const leftoverText = rec ? text.split('\n').filter((l) => !labelRe.test(l)).join('\n') : text
+  const leftover = findLeftover(leftoverText, used)
   result.leftover = leftover.join(' | ')
   if (leftover.length) {
     result.notes = [result.notes, `Other: ${leftover.join(' | ')}`].filter(Boolean).join('\n').slice(0, 250)
