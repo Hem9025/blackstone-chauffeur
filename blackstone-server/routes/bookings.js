@@ -5,6 +5,7 @@ import bcrypt from 'bcryptjs'
 import jwt from 'jsonwebtoken'
 import { query } from '../db/index.js'
 import authCheck from '../middleware/authCheck.js'
+import { publicWriteLimiter } from '../middleware/rateLimit.js'
 import { requireRole } from '../middleware/roleCheck.js'
 import { requirePermission } from '../middleware/requirePermission.js'
 import { sendMail } from '../emails/mailer.js'
@@ -326,7 +327,7 @@ router.post('/', authCheck, requireRole('customer'), async (req, res) => {
 // pending. If the email already belongs to an existing account, the
 // booking simply attaches to that account instead (no password touched,
 // no email sent) — same as any returning customer.
-router.post('/guest', async (req, res) => {
+router.post('/guest', publicWriteLimiter, async (req, res) => {
   const {
     guest_name, guest_email, guest_phone,
     vehicle_id, pickup, dropoff, date, time, extras, distance_km, duration_min,

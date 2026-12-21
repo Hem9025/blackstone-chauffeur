@@ -17,10 +17,40 @@ import subscriberRoutes from './routes/subscribers.js'
 import referralRoutes from './routes/referrals.js'
 import blogRoutes from './routes/blog.js'
 import pushRoutes from './routes/push.js'
+import { apiLimiter } from './middleware/rateLimit.js'
 
 dotenv.config()
 
 const app = express()
+
+// Fail fast on a weak/missing signing secret rather than running insecurely.
+if (!process.env.JWT_SECRET) {
+  console.error('FATAL: JWT_SECRET is not set.')
+  process.exit(1)
+}
+if (process.env.JWT_SECRET.length < 32) {
+  console.warn('WARNING: JWT_SECRET is short — use a random string of at least 32 characters.')
+}
+
+// Behind Hostinger's proxy: use the real client IP (needed for rate limits)
+// and don't advertise the framework.
+app.set('trust proxy', 1)
+app.disable('x-powered-by')
+
+// Standard security headers for every API response.
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff')
+  res.setHeader('X-Frame-Options', 'DENY')
+  res.setHeader('Referrer-Policy', 'no-referrer')
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains')
+  res.setHeader('Permissions-Policy', 'geolocation=(), microphone=(), camera=()')
+  res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin')
+  res.setHeader('Content-Security-Policy', "default-src 'none'; frame-ancestors 'none'")
+  if (!req.path.startsWith('/api/blog') && !req.path.startsWith('/api/vehicles')) {
+    res.setHeader('Cache-Control', 'no-store')
+  }
+  next()
+})
 const PORT = process.env.PORT || 5050
 
 // Accepts CLIENT_URL from the environment plus every known real domain
@@ -57,7 +87,8 @@ app.use(
 // Stripe webhook needs the raw body — must be mounted BEFORE express.json()
 app.use('/api/stripe/webhook', express.raw({ type: 'application/json' }), stripeWebhookRoutes)
 
-app.use(express.json())
+app.use(express.json({ limit: '200kb' }))
+app.use('/api', apiLimiter)
 
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
 

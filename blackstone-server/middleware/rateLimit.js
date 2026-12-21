@@ -42,3 +42,52 @@ export const enquiryLimiter = rateLimit({
   legacyHeaders: false,
   message: { message: 'Too many enquiries submitted from this connection. Please try again later.' },
 })
+
+// Sign-up: stops scripted mass account creation.
+export const registerLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many sign-ups from this connection. Please try again later.' },
+})
+
+// Reset-password: the token is 256-bit so it can't be guessed, but there's no
+// reason to allow unlimited attempts.
+export const resetPasswordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many attempts. Please wait a few minutes and try again.' },
+})
+
+// Public write endpoints with no login (newsletter, guest checkout, blog
+// view counter).
+export const publicWriteLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many requests. Please slow down and try again shortly.' },
+})
+
+// Sensitive account actions (change password, delete account) — these
+// re-check the current password, so cap guessing it from a stolen session.
+export const sensitiveLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many attempts. Please wait a few minutes and try again.' },
+})
+
+// Broad safety net across the whole API — high enough that normal use
+// (dashboards, polling notifications) never hits it.
+export const apiLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 1500,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Too many requests. Please try again shortly.' },
+})

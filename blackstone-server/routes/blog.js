@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { query } from '../db/index.js'
 import authCheck from '../middleware/authCheck.js'
+import { publicWriteLimiter } from '../middleware/rateLimit.js'
 import { requirePermission } from '../middleware/requirePermission.js'
 
 const router = Router()
@@ -111,7 +112,7 @@ const BOT_UA = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|ligh
 // session by the public post page (see BlogPost.jsx). Only counts published
 // posts, and always answers 204 so a tracking hiccup can never break
 // reading a post.
-router.post('/:slug/view', async (req, res) => {
+router.post('/:slug/view', publicWriteLimiter, async (req, res) => {
   try {
     if (BOT_UA.test(req.get('user-agent') || '')) return res.status(204).end()
     const { rows } = await query(`SELECT id FROM blog_posts WHERE slug = ? AND status = 'published'`, [req.params.slug])

@@ -18,6 +18,12 @@ function escapeHtml(str) {
     .replace(/"/g, '&quot;')
 }
 
+// Only http(s), mailto, site-relative and #anchor links are allowed, so a
+// `javascript:` or `data:` URL in a post can never become a live link.
+function safeUrl(url) {
+  return /^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(url)
+}
+
 // Inline formatting — applied within a single line/paragraph, in a fixed
 // order so e.g. a link's own text can still be bolded but a URL's own
 // underscores never get misread as italics.
@@ -25,10 +31,12 @@ function renderInline(text) {
   return text
     // Images before links — ![alt](src) would otherwise partially match the
     // link pattern below (they share the (text)(url) shape).
-    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, '<img src="$2" alt="$1" loading="lazy" />')
+    .replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (m, alt, src) =>
+      safeUrl(src) ? `<img src="${src}" alt="${alt}" loading="lazy" />` : alt)
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, url) => {
+      if (!safeUrl(url)) return label
       const isExternal = /^https?:\/\//.test(url)
-      return `<a href="${url}"${isExternal ? ' target="_blank" rel="noreferrer"' : ''}>${label}</a>`
+      return `<a href="${url}"${isExternal ? ' target="_blank" rel="noopener noreferrer"' : ''}>${label}</a>`
     })
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(?<!\*)\*([^*]+)\*(?!\*)/g, '<em>$1</em>')

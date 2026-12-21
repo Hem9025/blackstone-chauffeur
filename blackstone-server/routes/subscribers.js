@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { query } from '../db/index.js'
 import authCheck from '../middleware/authCheck.js'
+import { publicWriteLimiter } from '../middleware/rateLimit.js'
 import { requirePermission } from '../middleware/requirePermission.js'
 import { streamSubscribersCsv } from '../utils/subscribersCsv.js'
 
@@ -16,7 +17,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 // source rather than erroring, so the footer form never needs to
 // distinguish "new signup" from "already on the list" — both look like
 // success to the visitor.
-router.post('/', async (req, res) => {
+router.post('/', publicWriteLimiter, async (req, res) => {
   const { email, name, source } = req.body || {}
   const resolvedEmail = String(email || '').trim().toLowerCase()
   if (!EMAIL_RE.test(resolvedEmail)) {

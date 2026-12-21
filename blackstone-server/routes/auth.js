@@ -7,15 +7,19 @@ import authCheck from '../middleware/authCheck.js'
 import { sendMail } from '../emails/mailer.js'
 import { driverPendingTemplate } from '../emails/templates/driverPending.js'
 import { passwordResetTemplate } from '../emails/templates/passwordReset.js'
-import { loginLimiter, forgotPasswordLimiter } from '../middleware/rateLimit.js'
+import { loginLimiter, forgotPasswordLimiter, registerLimiter, resetPasswordLimiter, sensitiveLimiter } from '../middleware/rateLimit.js'
 
 const router = Router()
+
+function hashToken(t) {
+  return crypto.createHash('sha256').update(String(t)).digest('hex')
+}
 
 function signToken(user) {
   return jwt.sign(
     { id: user.id, role: user.role, email: user.email },
     process.env.JWT_SECRET,
-    { expiresIn: '7d' },
+    { expiresIn: '7d', algorithm: 'HS256' },
   )
 }
 
@@ -28,11 +32,18 @@ function signToken(user) {
 const SELF_REGISTER_ROLES = ['customer', 'driver']
 
 // POST /api/auth/register
-router.post('/register', async (req, res) => {
-  const { name, email, password, phone, role } = req.body || {}
+router.post('/register', registerLimiter, async (req, res) => {
+  const { name, password, phone, role } = req.body || {}
+  const email = String(req.body?.email || '').trim().toLowerCase()
 
   if (!name || !email || !password) {
     return res.status(400).json({ message: 'name, email, and password are required' })
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 254) {
+    return res.status(400).json({ message: 'Please enter a valid email address' })
+  }
+  if (typeof password !== 'string' || password.length < 8 || password.length > 72) {
+    return res.status(400).json({ message: 'Password must be 8 to 72 characters' })
   }
 
   const resolvedRole = SELF_REGISTER_ROLES.includes(role) ? role : 'customer'
@@ -43,7 +54,7 @@ router.post('/register', async (req, res) => {
       return res.status(409).json({ message: 'Email already registered' })
     }
 
-    const passwordHash = await bcrypt.hash(password, 10)
+    const passwordHash = await bcrypt.hash(password, 12)
     const status = resolvedRole === 'driver' ? 'pending' : 'active'
 
     const inserted = await query(
@@ -150,13 +161,13 @@ router.patch('/me', authCheck, async (req, res) => {
 })
 
 // PATCH /api/auth/password — change your own password
-router.patch('/password', authCheck, async (req, res) => {
+router.patch('/password', authCheck, sensitiveLimiter, async (req, res) => {
   const { currentPassword, newPassword } = req.body || {}
   if (!currentPassword || !newPassword) {
     return res.status(400).json({ message: 'currentPassword and newPassword are required' })
   }
-  if (newPassword.length < 8) {
-    return res.status(400).json({ message: 'New password must be at least 8 characters' })
+  if (typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 72) {
+    return res.status(400).json({ message: 'New password must be 8 to 72 characters' })
   }
 
   try {
@@ -166,7 +177,7 @@ router.patch('/password', authCheck, async (req, res) => {
     const valid = await bcrypt.compare(currentPassword, rows[0].password_hash)
     if (!valid) return res.status(401).json({ message: 'Current password is incorrect' })
 
-    const newHash = await bcrypt.hash(newPassword, 10)
+    const newHash = await bcrypt.hash(newPassword, 12)
     await query('UPDATE users SET password_hash = ? WHERE id = ?', [newHash, req.user.id])
 
     res.json({ message: 'Password updated' })
@@ -183,7 +194,7 @@ router.patch('/password', authCheck, async (req, res) => {
 // the person's name, email, phone and login are wiped and they can no longer
 // sign in. Admin accounts can't self-delete (an admin removes those), and
 // anyone with a ride still in progress must finish or cancel it first.
-router.post('/delete-account', authCheck, async (req, res) => {
+router.post('/delete-account', authCheck, sensitiveLimiter, async (req, res) => {
   const { password } = req.body || {}
   if (!password) return res.status(400).json({ message: 'Please enter your password to confirm' })
 
@@ -253,7 +264,9 @@ router.post('/forgot-password', forgotPasswordLimiter, async (req, res) => {
     const token = crypto.randomBytes(32).toString('hex')
     const expires = new Date(Date.now() + 60 * 60 * 1000) // 1 hour
 
-    await query('UPDATE users SET reset_token = ?, reset_token_expires = ? WHERE id = ?', [token, expires, user.id])
+    // Only a hash of the token is stored, so a database leak can't be used to
+    // reset passwords; the plain token only ever exists in the emailed link.
+    await query('UPDATE users SET reset_token = ?, reset_token_expires = ? WHERE id = ?', [hashToken(token), expires, user.id])
 
     const resetUrl = `${process.env.CLIENT_URL || 'http://localhost:5173'}/reset-password?token=${token}`
     sendMail({
@@ -273,25 +286,25 @@ router.post('/forgot-password', forgotPasswordLimiter, async (req, res) => {
 // is single-use (cleared as soon as it's redeemed) and time-limited
 // (checked against reset_token_expires in the same query, so an expired
 // token behaves identically to an invalid one).
-router.post('/reset-password', async (req, res) => {
+router.post('/reset-password', resetPasswordLimiter, async (req, res) => {
   const { token, newPassword } = req.body || {}
   if (!token || !newPassword) {
     return res.status(400).json({ message: 'token and newPassword are required' })
   }
-  if (newPassword.length < 8) {
-    return res.status(400).json({ message: 'New password must be at least 8 characters' })
+  if (typeof newPassword !== 'string' || newPassword.length < 8 || newPassword.length > 72) {
+    return res.status(400).json({ message: 'New password must be 8 to 72 characters' })
   }
 
   try {
     const { rows } = await query(
       'SELECT id FROM users WHERE reset_token = ? AND reset_token_expires > NOW()',
-      [token],
+      [hashToken(token)],
     )
     if (!rows.length) {
       return res.status(400).json({ message: 'This reset link is invalid or has expired. Please request a new one.' })
     }
 
-    const newHash = await bcrypt.hash(newPassword, 10)
+    const newHash = await bcrypt.hash(newPassword, 12)
     await query(
       'UPDATE users SET password_hash = ?, reset_token = NULL, reset_token_expires = NULL WHERE id = ?',
       [newHash, rows[0].id],
