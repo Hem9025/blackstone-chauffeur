@@ -221,10 +221,8 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
       // into Notes (clearly labelled) alongside any detected note text so
       // it isn't lost, and stays visible/editable before the booking is
       // created.
-      const noteParts = []
-      if (result.reference_number) noteParts.push(`Reference: ${result.reference_number}`)
-      if (result.notes) noteParts.push(result.notes)
-      if (noteParts.length) setNotes(noteParts.join('\n').slice(0, 250))
+      if (result.reference_number) setReference(result.reference_number)
+      if (result.notes) setNotes(String(result.notes).slice(0, 250))
       setParseWarnings(result.warnings || [])
       setParsed(true)
     } catch (err) {

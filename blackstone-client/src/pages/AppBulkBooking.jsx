@@ -69,10 +69,8 @@ export default function AppBulkBooking() {
             passengers: r.passengers || 1,
             suitcases: r.suitcases ?? 0,
             vehicle_id: r.vehicle_id || '',
-            notes: [
-              r.reference_number && !String(r.notes || '').includes(r.reference_number) ? `Reference: ${r.reference_number}` : '',
-              r.notes || '',
-            ].filter(Boolean).join('\n').slice(0, 250),
+            reference: r.reference_number || '',
+            notes: String(r.notes || '').slice(0, 250),
             price: '',
             warnings: r.warnings || [],
             editing: !(r.passenger_name && r.passenger_phone && r.passenger_email && r.pickup && (r.trip_type === 'hourly' || r.dropoff)),
@@ -134,6 +132,7 @@ export default function AppBulkBooking() {
           extras: [],
           total_price: r.price === '' ? 0 : Number(r.price),
           received_via: 'whatsapp',
+          reference: r.reference || undefined,
         })
         update(r.key, { state: 'done', message: `Booking #${booking.id} created` })
       } catch (err) {

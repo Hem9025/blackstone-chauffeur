@@ -456,7 +456,7 @@ export function parseWhatsappBooking(rawText, vehicles = []) {
     const clientRef = rec.get('client ref', 'client reference', 'booking ref', 'booking reference', 'ref', 'reference')
     const extraNotes = [
       client ? `Client: ${client}` : '',
-      clientRef ? `${client ? 'Client Ref' : 'Ref'}: ${clientRef}` : '',
+      client && clientRef ? `Client Ref: ${clientRef}` : '',
       flightRaw ? `Flight: ${flightRaw}` : '',
       rec.get('notes', 'note') || '',
     ].filter(Boolean).join('\n').slice(0, 250)
