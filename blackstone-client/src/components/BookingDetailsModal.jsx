@@ -331,6 +331,11 @@ export default function BookingDetailsModal({ booking, drivers = [], providers =
             <Section title="Total & Booked">
               <Field label="Total Price" value={formatCurrency(booking.total_price)} />
               {booking.provider_price != null && <Field label="Provider Price" value={formatCurrency(booking.provider_price)} />}
+              {booking.driver_price != null && <Field label="Driver Price" value={formatCurrency(booking.driver_price)} />}
+              <Field
+                label="Profit"
+                value={formatCurrency(Number(booking.total_price || 0) - Number(booking.provider_price || 0) - Number(booking.driver_price || 0))}
+              />
               <Field label="Booked On" value={booking.created_at ? formatDate(booking.created_at) : null} />
             </Section>
 

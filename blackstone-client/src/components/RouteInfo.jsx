@@ -7,7 +7,7 @@ import { useEffect, useState } from 'react'
  * Uses coordinates when the address came from autocomplete, otherwise the
  * typed address text.
  */
-export default function RouteInfo({ isLoaded, origin, destination, waypoints, onRouteCalculated }) {
+export default function RouteInfo({ isLoaded, origin, destination, waypoints, onRouteCalculated, hidden = false }) {
   const [info, setInfo] = useState(null)
   const [error, setError] = useState('')
 
@@ -50,6 +50,7 @@ export default function RouteInfo({ isLoaded, origin, destination, waypoints, on
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isLoaded, key])
 
+  if (hidden) return null
   if (error) return <div className="border border-black/10 bg-white p-5 text-sm text-red-500">{error}</div>
   if (!info) return null
   return (
