@@ -8,7 +8,8 @@ import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { ToastProvider } from './context/ToastContext.jsx'
 import { registerServiceWorker } from './utils/push.js'
-import { IS_NATIVE } from './utils/appMode.js'
+import { IS_NATIVE, IS_APP } from './utils/appMode.js'
+import AppSplash from './components/AppSplash.jsx'
 import { startAppTables } from './utils/appTables.js'
 
 // Inside the installed phone app, push uses the native system instead of a
@@ -29,6 +30,7 @@ createRoot(document.getElementById('root')).render(
       <BrowserRouter>
         <AuthProvider>
           <ToastProvider>
+            {IS_APP && <AppSplash />}
             <App />
           </ToastProvider>
         </AuthProvider>
