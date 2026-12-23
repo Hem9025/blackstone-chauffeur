@@ -93,6 +93,8 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
   // estimate from overwriting a value that's already been typed in.
   const [manualPrice, setManualPrice] = useState('')
   const [submitting, setSubmitting] = useState(false)
+  const [profitText, setProfitText] = useState('')
+  const [profitFocused, setProfitFocused] = useState(false)
   const [error, setError] = useState('')
   const [success, setSuccess] = useState(null)
 
@@ -284,6 +286,19 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
   const providerCost = isAdmin && providerId && providerPrice !== '' ? Number(providerPrice) || 0 : 0
   const driverCost = isAdmin && driverId && driverPrice !== '' ? Number(driverPrice) || 0 : 0
   const profit = customerPrice - providerCost - driverCost
+
+  // Profit is editable: typing a profit works backwards by rewriting one of
+  // the other fields so the numbers stay consistent — the driver price if a
+  // driver is picked, else the provider charge, else the client price itself.
+  function handleProfitChange(text) {
+    setProfitText(text)
+    if (text === '' || !Number.isFinite(Number(text))) return
+    const wanted = Number(text)
+    const round = (n) => String(Math.round(Math.max(0, n) * 100) / 100)
+    if (driverId) setDriverPrice(round(customerPrice - providerCost - wanted))
+    else if (providerId) setProviderPrice(round(customerPrice - wanted))
+    else setManualPrice(round(wanted))
+  }
 
   return (
     <section className="mx-auto max-w-3xl px-3 py-4 md:px-6 md:py-8">
@@ -546,8 +561,17 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
               {driverCost > 0 && (
                 <div className="flex justify-between text-black/60"><span>− Driver price</span><span>{formatCurrency(driverCost)}</span></div>
               )}
-              <div className={`mt-1 flex justify-between border-t border-black/10 pt-1 font-semibold ${profit < 0 ? 'text-red-600' : 'text-green-700'}`}>
-                <span>Profit</span><span>{formatCurrency(profit)}</span>
+              <div className="mt-2 border-t border-black/10 pt-2">
+                <label className={labelCls}>Profit (NZD) — edit to set the driver/provider cost automatically</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={profitFocused ? profitText : String(Math.round(profit * 100) / 100)}
+                  onFocus={() => { setProfitText(String(Math.round(profit * 100) / 100)); setProfitFocused(true) }}
+                  onBlur={() => setProfitFocused(false)}
+                  onChange={(e) => handleProfitChange(e.target.value)}
+                  className={`${inputCls} font-semibold ${profit < 0 ? 'text-red-600' : 'text-green-700'}`}
+                />
               </div>
             </div>
           )}
