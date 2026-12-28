@@ -23,6 +23,7 @@ const COLUMN_ADDITIONS = [
   { table: 'users', column: 'reset_token', definition: 'VARCHAR(255)' },
   { table: 'users', column: 'reset_token_expires', definition: 'DATETIME' },
   { table: 'bookings', column: 'provider_price', definition: 'DECIMAL(10, 2)' },
+  { table: 'bookings', column: 'profit', definition: 'DECIMAL(10, 2)' },
   { table: 'bookings', column: 'reference', definition: 'VARCHAR(100)' },
   { table: 'bookings', column: 'booking_source', definition: 'VARCHAR(20)' },
   { table: 'bookings', column: 'received_via', definition: 'VARCHAR(20)' },

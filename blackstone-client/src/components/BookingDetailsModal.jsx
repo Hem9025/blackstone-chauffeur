@@ -161,6 +161,7 @@ export default function BookingDetailsModal({ booking, drivers = [], providers =
       reference: booking.reference || '',
       provider_id: booking.customer_role === 'provider' ? String(booking.customer_id) : '',
       provider_price: booking.provider_price != null ? String(booking.provider_price) : '',
+      profit: booking.profit != null ? String(booking.profit) : '',
       total_price: booking.total_price != null ? String(booking.total_price) : '',
     })
     setSaveError('')
@@ -226,6 +227,7 @@ export default function BookingDetailsModal({ booking, drivers = [], providers =
         payload.provider_id = form.provider_id || ''
         payload.provider_price = form.provider_price === '' ? '' : Number(form.provider_price)
       }
+      payload.profit = form.profit === '' ? '' : Number(form.profit)
       await bookingsApi.updateDetails(booking.id, payload)
       onUpdated?.()
       setEditing(false)
@@ -332,10 +334,7 @@ export default function BookingDetailsModal({ booking, drivers = [], providers =
               <Field label="Total Price" value={formatCurrency(booking.total_price)} />
               {booking.provider_price != null && <Field label="Provider Price" value={formatCurrency(booking.provider_price)} />}
               {booking.driver_price != null && <Field label="Driver Price" value={formatCurrency(booking.driver_price)} />}
-              <Field
-                label="Profit"
-                value={formatCurrency(Number(booking.total_price || 0) - Number(booking.provider_price || 0) - Number(booking.driver_price || 0))}
-              />
+              {booking.profit != null && <Field label="Profit" value={formatCurrency(booking.profit)} />}
               <Field label="Booked On" value={booking.created_at ? formatDate(booking.created_at) : null} />
             </Section>
 
@@ -514,6 +513,20 @@ export default function BookingDetailsModal({ booking, drivers = [], providers =
                   </p>
                 </EditRow>
               )}
+            </Section>
+
+            <Section title="Profit">
+              <div className="flex items-center border border-black/15 px-3 py-2">
+                <span className="mr-1 text-black/40">$</span>
+                <input
+                  type="number"
+                  step="0.01"
+                  className="w-full text-sm outline-none"
+                  value={form.profit}
+                  onChange={(e) => set('profit', e.target.value)}
+                  placeholder="0.00"
+                />
+              </div>
             </Section>
 
             <Section title="Total Price">

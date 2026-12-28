@@ -158,6 +158,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   -- never derived from total_price (what the end passenger is charged).
   -- NULL until admin sets one; irrelevant for ordinary customer bookings.
   provider_price DECIMAL(10, 2),
+  profit DECIMAL(10, 2),
   -- Free-text external reference — a provider's own booking/PO number, or
   -- any other tag admin wants attached for their own records. Purely
   -- informational, shown alongside notes.

@@ -597,7 +597,7 @@ router.post('/provider', authCheck, requirePermission('can_manage_bookings', { a
     // a 'provider' user hits this same route for their own bookings, and
     // must never be able to attribute a booking to a different provider
     // account or set another driver's pay.
-    provider_id, driver_id, driver_price: requestedDriverPrice, provider_price: requestedProviderPrice, received_via,
+    provider_id, driver_id, driver_price: requestedDriverPrice, provider_price: requestedProviderPrice, profit: requestedProfit, received_via,
   } = req.body || {}
   const isStaff = req.user.role === 'admin' || req.user.role === 'second_admin'
 
@@ -743,6 +743,14 @@ router.post('/provider', authCheck, requirePermission('can_manage_bookings', { a
       resolvedProviderPrice = Math.round(price * 100) / 100
     }
 
+    // Profit is just a figure the admin types in — never calculated.
+    let resolvedProfit = null
+    if (isStaff && requestedProfit !== '' && requestedProfit != null) {
+      const p = Number(requestedProfit)
+      if (!Number.isFinite(p)) return res.status(400).json({ message: 'Profit must be a number' })
+      resolvedProfit = Math.round(p * 100) / 100
+    }
+
     // No longer clamped to the selected vehicle's capacity, since the
     // vehicle is reference-only here — just a sane upper bound so a stray
     // client value can't produce a nonsensical booking row.
@@ -760,16 +768,17 @@ router.post('/provider', authCheck, requirePermission('can_manage_bookings', { a
 
     const inserted = await query(
       `INSERT INTO bookings
-        (customer_id, vehicle_id, driver_id, driver_price, provider_price, pickup, dropoff, date, time, passenger_name, passenger_phone, passenger_email,
+        (customer_id, vehicle_id, driver_id, driver_price, provider_price, profit, pickup, dropoff, date, time, passenger_name, passenger_phone, passenger_email,
          trip_type, service_type, hours, flight_number, stops, stop_addresses, child_seats, passengers, suitcases, notes, reference,
          extras, total_price, distance_km, duration_min, payment_status, booking_status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'pending')`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', 'pending')`,
       [
         resolvedCustomerId,
         resolvedVehicleId,
         resolvedDriverId,
         resolvedDriverPrice,
         resolvedProviderPrice,
+        resolvedProfit,
         resolvedPickup,
         resolvedDropoff,
         resolvedDate,
@@ -1516,6 +1525,15 @@ router.patch('/:id', authCheck, requirePermission('can_manage_bookings'), async 
         if (!vehicleRows.length) return res.status(400).json({ message: 'Invalid vehicle selected' })
         set('vehicle_id', body.vehicle_id)
       }
+    }
+
+    // profit is a plain figure typed in by the admin (no calculation).
+    if ('profit' in body) {
+      const p = body.profit === '' || body.profit == null ? null : Number(body.profit)
+      if (p !== null && !Number.isFinite(p)) {
+        return res.status(400).json({ message: 'Profit must be a number' })
+      }
+      set('profit', p !== null ? Math.round(p * 100) / 100 : null)
     }
 
     // provider_price mirrors driver_price — a rate admin sets for this
