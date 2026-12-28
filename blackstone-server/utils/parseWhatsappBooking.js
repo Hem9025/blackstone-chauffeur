@@ -292,6 +292,15 @@ function guessName(text) {
     if (findEmail(line) || /\d/.test(line)) continue
     if (line.split(/\s+/).length <= 4 && /^[A-Za-z .'-]+$/.test(line)) return line
   }
+
+  // Inline name in a comma-separated sentence: "..., Rahul Mehta, 021 555 0199, ..."
+  // or "..., Mr David Lee 022 987 ...". Two or three capitalised words that
+  // aren't a place/hotel/airport/street.
+  const PLACE = /\b(airport|hotel|street|st|road|rd|avenue|ave|terrace|drive|dr|lane|quay|resort|lodge|motel|marriott|hilton|hyatt|novotel|sofitel|queenstown|auckland|wellington|christchurch|hamilton|napier|dunedin|rotorua|taupo|tauranga|cbd|city|bay|beach)\b/i
+  for (const seg of text.split(/[,;\n]/)) {
+    const m = seg.trim().match(/^(?:(?:mr|mrs|ms|miss|dr)\.?\s+)?([A-Z][a-zA-Z'-]+(?:\s+[A-Z][a-zA-Z'-]+){1,2})(?=\s+[+\d(]|$)/)
+    if (m && !PLACE.test(m[1]) && !/^(hi|hello|hey|need|please)\b/i.test(m[1])) return m[1]
+  }
   return null
 }
 
@@ -343,7 +352,7 @@ function parseRecord(text) {
 // the sender wrote is lost: lines that still say something after every
 // detected value, label and filler word is taken out are returned (original
 // wording) and added to the booking's Notes by the caller.
-const FILLER = /\b(?:hi|hello|hey|please|thanks|thank you|regards|from|to|at|on|the|a|an|and|for|pick\s?up|drop\s?off|drop|pickup|dropoff|destination|contact|client|ref|reference|flight|name|passenger|passengers|pax|date|time|phone|mobile|vehicle|notes?|booking|transfer)\b/gi
+const FILLER = /\b(?:email|e-mail|hi|hello|hey|please|thanks|thank you|regards|from|to|at|on|the|a|an|and|for|pick\s?up|drop\s?off|drop|pickup|dropoff|destination|contact|client|ref|reference|flight|name|passenger|passengers|pax|date|time|phone|mobile|vehicle|notes?|booking|transfer)\b/gi
 
 function escapeRe(v) {
   return v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
