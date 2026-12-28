@@ -71,9 +71,9 @@ export default function AppBulkBooking() {
             vehicle_id: r.vehicle_id || '',
             reference: r.reference_number || '',
             notes: String(r.notes || '').slice(0, 250),
-            price: '',
+            price: r.price ? String(r.price) : '',
             warnings: r.warnings || [],
-            editing: !(r.passenger_name && r.passenger_phone && r.passenger_email && r.pickup && (r.trip_type === 'hourly' || r.dropoff)),
+            editing: !(r.passenger_name && r.pickup && (r.trip_type === 'hourly' || r.dropoff)),
           }
         }),
       )
@@ -91,8 +91,6 @@ export default function AppBulkBooking() {
   function problem(r) {
     const missing = []
     if (!r.passenger_name.trim()) missing.push('name')
-    if (!String(r.passenger_phone).trim()) missing.push('phone')
-    if (!String(r.passenger_email).trim()) missing.push('email')
     if (!String(r.pickup).trim()) missing.push('pickup')
     if (r.trip_type !== 'hourly' && !String(r.dropoff).trim()) missing.push('drop-off')
     if (missing.length) return `Needs ${missing.join(', ')}`
@@ -228,8 +226,8 @@ export default function AppBulkBooking() {
                   {r.state !== 'done' && r.editing && (
                     <div className="mt-3 grid gap-2">
                       <input className={field} placeholder="Customer name *" value={r.passenger_name} onChange={(e) => update(r.key, { passenger_name: e.target.value })} />
-                      <input className={field} placeholder="Phone *" value={r.passenger_phone} onChange={(e) => update(r.key, { passenger_phone: e.target.value })} />
-                      <input className={field} type="email" placeholder="Email *" value={r.passenger_email} onChange={(e) => update(r.key, { passenger_email: e.target.value })} />
+                      <input className={field} placeholder="Phone" value={r.passenger_phone} onChange={(e) => update(r.key, { passenger_phone: e.target.value })} />
+                      <input className={field} type="email" placeholder="Email" value={r.passenger_email} onChange={(e) => update(r.key, { passenger_email: e.target.value })} />
                       <input className={field} placeholder="Pickup *" value={r.pickup} onChange={(e) => update(r.key, { pickup: e.target.value })} />
                       {r.trip_type !== 'hourly' && (
                         <input className={field} placeholder="Drop-off *" value={r.dropoff} onChange={(e) => update(r.key, { dropoff: e.target.value })} />

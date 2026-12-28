@@ -610,12 +610,10 @@ router.post('/provider', authCheck, requirePermission('can_manage_bookings', { a
   if (!passenger_name) {
     return res.status(400).json({ message: 'Passenger name is required' })
   }
-  // Admin/second-admin bookings: name, phone, email, pickup and drop-off are
-  // required (drop-off not for hourly). Everything else is optional.
+  // Admin/second-admin bookings: name, pickup and drop-off are required
+  // (drop-off not for hourly). Everything else is optional.
   if (isStaff) {
     const missing = []
-    if (!String(passenger_phone || '').trim()) missing.push('phone')
-    if (!String(passenger_email || '').trim()) missing.push('email')
     if (!String(pickup || '').trim()) missing.push('pickup')
     if (trip_type !== 'hourly' && !String(dropoff || '').trim()) missing.push('drop-off')
     if (missing.length) {

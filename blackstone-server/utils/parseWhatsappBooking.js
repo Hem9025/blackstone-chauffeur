@@ -309,10 +309,10 @@ function guessName(text) {
 const RECORD_LABELS = [
   'pickup location', 'pick-up location', 'pick up location', 'drop-off location', 'drop off location', 'dropoff location',
   'pickup time', 'pick-up time', 'pick up time', 'passenger name', 'contact number', 'flight number',
-  'vehicle type', 'service type', 'name sign', 'number of passengers', 'no of passengers',
+  'vehicle type', 'service type', 'name sign', 'transfer price', 'total price', 'booking number', 'booking no', 'booking id', 'number of passengers', 'no of passengers',
   'client reference', 'client ref', 'booking reference', 'booking ref', 'drop-off', 'drop off', 'dropoff',
   'pick-up', 'pick up', 'pickup', 'destination', 'drop', 'passengers', 'passenger', 'customer', 'contact', 'client',
-  'flight', 'phone', 'mobile', 'date', 'time', 'pax', 'vehicle', 'notes', 'note', 'name', 'luggage', 'bags',
+  'price', 'fare', 'distance', 'flight', 'phone', 'mobile', 'date', 'time', 'pax', 'vehicle', 'notes', 'note', 'name', 'luggage', 'bags',
   'reference', 'ref',
 ]
 const RECORD_RE = new RegExp(`(?:^|[\\s,;])(${[...RECORD_LABELS].sort((x, y) => y.length - x.length).join('|')})\\s*:\\s*`, 'gi')
@@ -453,11 +453,12 @@ export function parseWhatsappBooking(rawText, vehicles = []) {
     const flightRaw = rec.get('flight number', 'flight')
     const flightCode = flightRaw ? (flightRaw.match(/[A-Z]{2}\s?\d{2,4}/i) || [])[0] : null
     const client = rec.get('client')
-    const clientRef = rec.get('client ref', 'client reference', 'booking ref', 'booking reference', 'ref', 'reference')
+    const clientRef = rec.get('client ref', 'client reference', 'booking ref', 'booking reference', 'booking number', 'booking no', 'booking id', 'ref', 'reference')
     const extraNotes = [
       client ? `Client: ${client}` : '',
       client && clientRef ? `Client Ref: ${clientRef}` : '',
       flightRaw ? `Flight: ${flightRaw}` : '',
+      rec.get('name sign') ? `Name Sign: ${rec.get('name sign')}` : '',
       rec.get('notes', 'note') || '',
     ].filter(Boolean).join('\n').slice(0, 250)
     const contactRaw = rec.get('contact number', 'contact', 'phone', 'mobile')
@@ -468,6 +469,8 @@ export function parseWhatsappBooking(rawText, vehicles = []) {
     const recDate = rec.get('date') ? findDate(rec.get('date')) : null
     const recTime = rec.get('pickup time', 'pick up time', 'time') ? findTime(rec.get('pickup time', 'pick up time', 'time')) : null
     const serviceRaw = rec.get('service type')
+    const priceRaw = rec.get('transfer price', 'total price', 'price', 'fare')
+    const priceNum = priceRaw ? Number(String(priceRaw).replace(/[^0-9.]/g, '')) : NaN
     const recVehicle = rec.get('vehicle type', 'vehicle') ? guessVehicle(rec.get('vehicle type', 'vehicle'), vehicles) : null
     recOverride = {
       passenger_name: explicitName || nameFromLead || passenger_name,
@@ -480,6 +483,7 @@ export function parseWhatsappBooking(rawText, vehicles = []) {
         ? { passengers: digits(rec.get('passengers', 'number of passengers', 'no of passengers', 'pax')) } : {}),
       ...(digits(rec.get('luggage', 'bags')) != null ? { suitcases: digits(rec.get('luggage', 'bags')) } : {}),
       ...(recVehicle ? { vehicle_id: recVehicle.id, vehicle_name: recVehicle.name } : {}),
+      ...(Number.isFinite(priceNum) && priceNum > 0 ? { price: priceNum } : {}),
       service_type: flightRaw || /airport/i.test(serviceRaw || '') ? 'Airport Transfer' : serviceType,
       flight_number: flightCode ? flightCode.replace(/\s+/, '').toUpperCase() : flight_number,
       reference_number: clientRef || reference_number,

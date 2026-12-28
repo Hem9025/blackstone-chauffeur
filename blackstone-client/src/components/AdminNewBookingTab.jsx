@@ -164,6 +164,7 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
       // it isn't lost, and stays visible/editable before the booking is
       // created.
       if (result.reference_number) setReference(result.reference_number)
+      if (result.price) setManualPrice(String(result.price))
       if (result.notes) setNotes(String(result.notes).slice(0, 250))
       setParseWarnings(result.warnings || [])
       setParsed(true)
@@ -188,7 +189,7 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
   const canSubmit =
     passengerName &&
     pickup.address &&
-    (!isAdmin || (passengerPhone && passengerEmail && dropoff.address)) &&
+    (!isAdmin || dropoff.address) &&
     priceValid
 
   // The submit button just goes disabled with no other feedback when one of
@@ -197,8 +198,6 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
   // of silent.
   const missingFields = []
   if (!passengerName) missingFields.push('passenger name')
-  if (isAdmin && !passengerPhone) missingFields.push('phone')
-  if (isAdmin && !passengerEmail) missingFields.push('email')
   if (!pickup.address) missingFields.push('pickup location')
   if (isAdmin && !dropoff.address) missingFields.push('drop-off')
   if (!priceValid) missingFields.push('a valid price')
@@ -379,12 +378,12 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
             <input required value={passengerName} onChange={(e) => setPassengerName(e.target.value)} placeholder="Full name" className={inputCls} />
           </div>
           <div className="col-span-2 sm:col-span-1">
-            <label className={labelCls}>Phone{isAdmin ? ' *' : ''}</label>
-            <input required={isAdmin} value={passengerPhone} onChange={(e) => setPassengerPhone(e.target.value)} placeholder="Phone number" className={inputCls} />
+            <label className={labelCls}>Phone</label>
+            <input value={passengerPhone} onChange={(e) => setPassengerPhone(e.target.value)} placeholder="Phone number" className={inputCls} />
           </div>
           <div className="col-span-2">
-            <label className={labelCls}>Email{isAdmin ? ' *' : ''}</label>
-            <input type="email" required={isAdmin} value={passengerEmail} onChange={(e) => setPassengerEmail(e.target.value)} placeholder="Email" className={inputCls} />
+            <label className={labelCls}>Email</label>
+            <input type="email" value={passengerEmail} onChange={(e) => setPassengerEmail(e.target.value)} placeholder="Email" className={inputCls} />
           </div>
           <div className="col-span-2">
             <label className={labelCls}>Pickup *</label>
