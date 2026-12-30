@@ -227,7 +227,12 @@ export default function BookingDetailsModal({ booking, drivers = [], providers =
         payload.provider_id = form.provider_id || ''
         payload.provider_price = form.provider_price === '' ? '' : Number(form.provider_price)
       }
-      payload.profit = form.profit === '' ? '' : Number(form.profit)
+      {
+        // Automatic: provider charge (or the ride total when there is no
+        // provider) minus the driver's price.
+        const revenue = form.provider_id ? Number(form.provider_price) || 0 : Number(form.total_price) || 0
+        payload.profit = Math.round((revenue - Number(booking.driver_price || 0)) * 100) / 100
+      }
       await bookingsApi.updateDetails(booking.id, payload)
       onUpdated?.()
       setEditing(false)
@@ -517,15 +522,13 @@ export default function BookingDetailsModal({ booking, drivers = [], providers =
 
             <Section title="Profit">
               <div className="flex items-center border border-black/15 px-3 py-2">
-                <span className="mr-1 text-black/40">$</span>
-                <input
-                  type="number"
-                  step="0.01"
-                  className="w-full text-sm outline-none"
-                  value={form.profit}
-                  onChange={(e) => set('profit', e.target.value)}
-                  placeholder="0.00"
-                />
+                <span className="text-sm text-black/70">
+                  {formatCurrency(
+                    (form.provider_id ? Number(form.provider_price) || 0 : Number(form.total_price) || 0) -
+                      Number(booking.driver_price || 0),
+                  )}{' '}
+                  <span className="text-xs text-black/40">(automatic)</span>
+                </span>
               </div>
             </Section>
 

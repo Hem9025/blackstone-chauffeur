@@ -62,7 +62,6 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
   const [driverId, setDriverId] = useState('')
   const [driverPrice, setDriverPrice] = useState('')
   const [providerPrice, setProviderPrice] = useState('')
-  const [profit, setProfit] = useState('')
   const [receivedVia, setReceivedVia] = useState('manual')
 
   const [whatsappText, setWhatsappText] = useState('')
@@ -180,6 +179,12 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
   const priceValue = manualPrice === '' ? 0 : Number(manualPrice)
   const priceValid = manualPrice === '' || (Number.isFinite(priceValue) && priceValue >= 0)
 
+  // Profit is automatic: with a provider it's what the provider pays minus the
+  // driver's price; with no provider it's the ride total minus the driver's price.
+  const providerCostNum = Number(providerPrice) || 0
+  const driverCostNum = driverId ? Number(driverPrice) || 0 : 0
+  const profit = Math.round(((providerId ? providerCostNum : priceValue) - driverCostNum) * 100) / 100
+
   // Destination, vehicle, and exact date/time are all optional at creation
   // time — a booking can be logged with just the essentials (name + pickup)
   // and the rest filled in later from the booking's detail view once it's
@@ -229,14 +234,14 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
         extras,
         distance_km: effectiveDistanceKm,
         duration_min: effectiveDurationMin,
-        total_price: priceValue,
+        total_price: providerId ? providerCostNum : priceValue,
         // All optional — omitted entirely for a plain provider account,
         // which the server would ignore from them anyway.
         provider_id: isAdmin && providerId ? providerId : undefined,
         driver_id: isAdmin && driverId ? driverId : undefined,
         driver_price: isAdmin && driverId && driverPrice !== '' ? driverPrice : undefined,
         provider_price: isAdmin && providerId && providerPrice !== '' ? providerPrice : undefined,
-        profit: isAdmin && profit !== '' ? profit : undefined,
+        profit: isAdmin ? String(profit) : undefined,
         received_via: receivedVia,
       })
       setSuccess(booking)
@@ -271,7 +276,6 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
       setDriverId('')
       setDriverPrice('')
       setProviderPrice('')
-      setProfit('')
       setReceivedVia('manual')
     } catch (err) {
       setError(err.message || 'Failed to create booking')
@@ -524,27 +528,28 @@ function AdminNewBookingForm({ mapsLoaded, onCreated }) {
 
         {/* Price + profit */}
         <div className="mt-3 border-t border-black/10 pt-3">
-          <label className={labelCls}>Total price charged to client (NZD)</label>
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            value={manualPrice}
-            onChange={(e) => handleManualPriceChange(e.target.value)}
-            placeholder="0.00"
-            className={`${inputCls} text-base text-brand-gold`}
-          />
-          {isAdmin && (
-            <div className="mt-3">
-              <label className={labelCls}>Profit (NZD)</label>
+          {!providerId && (
+            <>
+              <label className={labelCls}>Ride total (NZD)</label>
               <input
                 type="number"
+                min="0"
                 step="0.01"
-                value={profit}
-                onChange={(e) => setProfit(e.target.value)}
+                value={manualPrice}
+                onChange={(e) => handleManualPriceChange(e.target.value)}
                 placeholder="0.00"
-                className={inputCls}
+                className={`${inputCls} text-base text-brand-gold`}
               />
+            </>
+          )}
+          {isAdmin && (
+            <div className={providerId ? '' : 'mt-3'}>
+              <label className={labelCls}>
+                Profit (NZD) — {providerId ? 'provider charge − driver price' : 'ride total − driver price'}
+              </label>
+              <div className={`border border-black/10 bg-black/[0.03] px-3 py-2 text-base font-semibold ${profit < 0 ? 'text-red-600' : 'text-green-700'}`}>
+                {formatCurrency(profit)}
+              </div>
             </div>
           )}
         </div>
