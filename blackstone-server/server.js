@@ -90,7 +90,7 @@ app.use('/api/stripe/webhook', express.raw({ type: 'application/json' }), stripe
 app.use(express.json({ limit: '200kb' }))
 app.use('/api', apiLimiter)
 
-app.get('/api/health', (req, res) => res.json({ status: 'ok' }))
+app.get('/api/health', (req, res) => res.json({ status: 'ok', build: '2026-12-30-parser-v3' }))
 
 app.use('/api/auth', authRoutes)
 app.use('/api/vehicles', vehicleRoutes)
