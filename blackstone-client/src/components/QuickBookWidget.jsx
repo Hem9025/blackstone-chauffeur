@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { track } from '../utils/analytics'
 import { MapPin, Calendar, Mail, ArrowRight, CheckCircle } from 'lucide-react'
 import { minBookingDate } from '../utils/bookingRules'
 import { enquiries } from '../utils/api'
@@ -34,6 +35,7 @@ export default function QuickBookWidget() {
         message: messageLines.length ? messageLines.join('\n') : 'Quick enquiry from the homepage.',
         type: 'quick-contact',
       })
+      track('generate_lead', { method: 'quick_enquiry' })
       setStatus('success')
     } catch (err) {
       setStatus('error')

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { track } from '../utils/analytics'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { loadStripe } from '@stripe/stripe-js'
 import { Elements } from '@stripe/react-stripe-js'
@@ -493,6 +494,8 @@ function BookingContent({ mapsLoaded }) {
         }
       }
 
+      track('qualify_lead', { method: 'booking_started' })
+      track('begin_checkout', { value: booking?.total_price, currency: 'NZD' })
       setClientSecret(client_secret)
       setBookingId(booking?.id ?? null)
       setStep(3)
@@ -537,6 +540,7 @@ function BookingContent({ mapsLoaded }) {
         type: 'booking-enquiry',
         message: `Booking enquiry — this route is outside our standard instant-booking area and needs a custom quote.\n\n${details}`,
       })
+      track('generate_lead', { method: 'booking_enquiry' })
       clearBookingDraft()
       setEnquirySent(true)
     } catch (err) {

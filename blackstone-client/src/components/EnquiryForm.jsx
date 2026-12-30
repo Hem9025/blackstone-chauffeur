@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { track } from '../utils/analytics'
 import { enquiries } from '../utils/api'
 import Button from './Button'
 
@@ -19,6 +20,7 @@ export default function EnquiryForm({ type = 'general', dark = false }) {
     setError('')
     try {
       await enquiries.submit(form)
+      track('generate_lead', { method: 'enquiry_form', form_type: type })
       setStatus('success')
       setForm({ ...initialState, type })
     } catch (err) {

@@ -1,15 +1,15 @@
 import { useEffect } from 'react'
 import PageMeta from '../components/PageMeta'
 import Button from '../components/Button'
+import { track } from '../utils/analytics'
 
 export default function BookingSuccess() {
   // Fires once when a booking actually completes — this is what gets marked
   // as a Key Event in GA4, then imported into Google Ads as a conversion.
   // Guarded in case an ad blocker stripped window.gtag.
   useEffect(() => {
-    if (typeof window.gtag === 'function') {
-      window.gtag('event', 'booking_completed')
-    }
+    track('booking_completed')
+    track('close_convert_lead', { method: 'booking' })
   }, [])
 
   return (
